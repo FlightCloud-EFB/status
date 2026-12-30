@@ -109,6 +109,27 @@ test("with real events in the same run: their message as ever, then the test wit
   site.reset();
 });
 
+test("Slack refusing the round's alert but taking the test: the alert isn't marked as told, and is sent again next run", async () => {
+  site.reset();
+  slack.messages.length = 0;
+  const d = dir();
+  let posts = 0;
+  // A Slack that refuses its first message only (a passing fault), then takes the rest.
+  const flaky = async (url, init) => (String(url) === slack.url && ++posts === 1 ? new Response("no", { status: 500 }) : fetch(url, init));
+  const base = { site: site.url, webhook: slack.url, log: () => {}, data: d, fetchImpl: flaky };
+  site.set("/api/tfr", { status: 502, body: "{}" });
+  await run({ ...base, now: T0 });
+  const r = await run({ ...base, now: T0 + 5 * MIN, slackTest: true });
+  assert.equal(r.delivered, false);
+  assert.deepEqual(r.slackTest, { delivered: true });
+  assert.equal(r.state.components["route:tfr"].notified, null);
+  // The next run says it again.
+  const next = await run({ ...base, now: T0 + 10 * MIN });
+  assert.deepEqual(next.events.map((e) => `${e.type}:${e.id}`), ["alert:route:tfr"]);
+  assert.equal(next.delivered, true);
+  site.reset();
+});
+
 test("a failed test delivery or no webhook never fails the run", async () => {
   site.reset();
   slack.refuse(500);
