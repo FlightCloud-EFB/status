@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      slack_test:
+        description: "Send a Slack test message"
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -47,6 +52,8 @@ jobs:
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           FORCE_DEPLOY: ${{ github.event_name != 'schedule' && '1' || '' }}
+          # The box on Run workflow: one test message besides the check (never on a schedule).
+          SLACK_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.slack_test && '1' || '' }}
         run: node src/run.mjs --data .state/data --out _site
 
       - name: Save the state (one commit on status-data, replaced each run)

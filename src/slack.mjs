@@ -54,3 +54,38 @@ export async function notify(events, now, { webhook = process.env.SLACK_WEBHOOK_
     return { delivered: false, reason: "no answer" };
   }
 }
+
+// MARK: The test message (a run asked for by hand: Actions → Check FlightCloud → Run workflow → "Send a Slack test message")
+
+/** "Test from FlightCloud status: …" and the page; one more line when the same run also found something to report. */
+export function testMessage(eventCount, pageUrl = PAGE_URL) {
+  const lines = [`Test from FlightCloud status: Slack alerts are connected. ${pageUrl}`];
+  if (eventCount > 0) lines.push(`This run also found ${eventCount} ${eventCount === 1 ? "change" : "changes"} to report, in ${eventCount === 1 ? "its" : "their"} own message.`);
+  return { text: lines.join("\n") };
+}
+
+/**
+ * Sends the test message once. It changes nothing the checker keeps: no state, no incident, nothing marked as told. The
+ * same rules as `notify`: the webhook's address never logged or written; a failed delivery said in words, never thrown;
+ * no webhook "Slack not configured" and the message logged.
+ */
+export async function sendTest(eventCount, { webhook = process.env.SLACK_WEBHOOK_URL, fetchImpl = fetch, log = console.log, pageUrl = PAGE_URL } = {}) {
+  const body = testMessage(eventCount, pageUrl);
+  if (!webhook) {
+    log("Slack not configured; the test message would be:");
+    log(body.text);
+    return { delivered: false, reason: "not configured" };
+  }
+  try {
+    const res = await fetchImpl(webhook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) {
+      log(`Slack test not delivered: HTTP ${res.status}`);
+      return { delivered: false, reason: `HTTP ${res.status}` };
+    }
+    log("Slack test sent.");
+    return { delivered: true };
+  } catch {
+    log("Slack test not delivered: no answer");
+    return { delivered: false, reason: "no answer" };
+  }
+}

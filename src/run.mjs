@@ -6,6 +6,7 @@
 // --data: where state.json, status.json and history/ live (default .state/data; in Actions the status-data branch).
 // --out: where the page is written (index.html, status.json, CNAME, .nojekyll); none: no page.
 // --site: the site checked (default https://flightcloud.com, or FC_SITE). SLACK_WEBHOOK_URL: the webhook, if any.
+// SLACK_TEST=1 (the workflow's "Send a Slack test message", a run by hand only): one test message besides the check.
 // Writes deploy=true|false to $GITHUB_OUTPUT when it's set.
 
 import { createHash } from "node:crypto";
@@ -16,7 +17,7 @@ import { DATA_BRANCH, PAGE_URL, REPOSITORY, SITE, TIMING } from "./config.mjs";
 import { runChecks } from "./checks.mjs";
 import { credit, emptyMonth, monthOf, monthsBack, recentIncidents, recordIncidents, rollup } from "./history.mjs";
 import { renderPage } from "./render.mjs";
-import { notify } from "./slack.mjs";
+import { notify, sendTest } from "./slack.mjs";
 import { applyRound, emptyState, markDelivered, publicStatus } from "./state.mjs";
 import { utcDay } from "./words.mjs";
 
@@ -36,11 +37,16 @@ export function shouldDeploy(state, digest, now, force = false) {
   return now - Date.parse(state.lastDeploy) >= TIMING.deployEveryMs;
 }
 
+/** Whether this run should send the Slack test message: asked for (SLACK_TEST=1) and never on a schedule. */
+export function slackTestRequested(env) {
+  return env.SLACK_TEST === "1" && env.GITHUB_EVENT_NAME !== "schedule";
+}
+
 /**
  * One run. Everything outside is handed in, so the tests run it against a fake site and a fake Slack: `fetchImpl` for
  * both, `now` for the clock.
  */
-export async function run({ data, out = null, site = SITE, webhook = process.env.SLACK_WEBHOOK_URL, now = Date.now(), fetchImpl = fetch, log = console.log, force = false, repository = process.env.GITHUB_REPOSITORY || REPOSITORY, checkOptions = {} }) {
+export async function run({ data, out = null, site = SITE, webhook = process.env.SLACK_WEBHOOK_URL, now = Date.now(), fetchImpl = fetch, log = console.log, force = false, repository = process.env.GITHUB_REPOSITORY || REPOSITORY, checkOptions = {}, slackTest = false }) {
   mkdirSync(join(data, "history"), { recursive: true });
   const prev = readJson(join(data, "state.json"), emptyState());
 
@@ -60,6 +66,8 @@ export async function run({ data, out = null, site = SITE, webhook = process.env
 
   const sent = await notify(events, now, { webhook, fetchImpl, log, pageUrl: PAGE_URL });
   if (sent.delivered) markDelivered(state, events);
+  // Asked for by hand: one more message, after the round's own, changing nothing kept.
+  const tested = slackTest ? await sendTest(events.length, { webhook, fetchImpl, log, pageUrl: PAGE_URL }) : undefined;
 
   const recent = recentIncidents(months, now);
   const digest = pageDigest(state, recent, now);
@@ -88,7 +96,7 @@ export async function run({ data, out = null, site = SITE, webhook = process.env
   log(`Checked ${site} at ${new Date(now).toISOString()}: ${counts.ok} ok, ${counts.degraded} degraded, ${counts.down} down; ${events.length} for Slack${events.length ? (sent.delivered ? " (sent)" : ` (not sent: ${sent.reason})`) : ""}; deploy ${deploy}.`);
   for (const [id, c] of Object.entries(state.components)) if (c.status !== "ok") log(`  ${c.status.padEnd(8)} ${id} — ${c.detail}`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `deploy=${deploy}\n`);
-  return { state, events, delivered: sent.delivered, deploy, observations };
+  return { state, events, delivered: sent.delivered, deploy, observations, ...(tested ? { slackTest: tested } : {}) };
 }
 
 function args(argv) {
@@ -108,5 +116,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     out: a.out ?? null,
     site: (a.site ?? process.env.FC_SITE ?? SITE).replace(/\/+$/, ""),
     force: !!a.force || process.env.FORCE_DEPLOY === "1",
+    slackTest: slackTestRequested(process.env),
   });
 }

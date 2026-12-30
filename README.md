@@ -72,6 +72,15 @@ https://status.flightcloud.com
 
 The webhook is the repository secret `SLACK_WEBHOOK_URL`; the checker never logs or writes it.
 
+### Test Slack
+
+To prove the webhook works without waiting for an outage: **Actions → Check FlightCloud → Run workflow**, tick **Send a
+Slack test message**, then **Run workflow**. That run checks the site as usual and sends one more message, "Test from
+FlightCloud status: Slack alerts are connected." with the page's address (and a line saying so if the same run also found
+something to report, which comes in its own message). It changes nothing the checker keeps — no state, no incident, nothing
+marked as told — and a scheduled run never sends it. If it doesn't arrive, the run's log says why in words ("Slack test not
+delivered: HTTP 404", or "Slack not configured" when the secret isn't set); the run itself still succeeds.
+
 ## The page
 
 Each component's state in plain words, 90-day bars (a day is red with any time down, amber with any time degraded, grey
@@ -126,8 +135,9 @@ Content-Security-Policy, and the only request it makes is for `status.json` belo
 5. **DNS**: at the DNS host, a **CNAME** record `status` → `flightcloud-efb.github.io` (no other record for `status`).
 6. **The custom domain**: Settings → Pages → Custom domain `status.flightcloud.com` → Save (the workflow also publishes a
    `CNAME` file); once the certificate is issued, tick **Enforce HTTPS**.
-7. **Run it**: Actions → Check FlightCloud → **Run workflow**. The first run makes the `status-data` branch and deploys the
-   page; from then on it runs every 5 minutes. The website's `/status` redirects here.
+7. **Run it**: Actions → Check FlightCloud → **Run workflow** (tick **Send a Slack test message** to check the webhook).
+   The first run makes the `status-data` branch and deploys the page; from then on it runs every 5 minutes. The website's
+   `/status` redirects here.
 
 The health report must be live on flightcloud.com (`GET /api/health`) before this goes on: until it is, the health report
 check fails and Slack says so after 10 minutes.
