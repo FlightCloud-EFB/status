@@ -37,12 +37,16 @@ flightcloud-web's `docs/STATUS.md`; this checker repeats the report's words. A r
 (a G-AIRMET hour missing) is the health report's to say, so each problem is said once.
 
 **One blip never alerts.** A failure once shows on the page as degraded ("Failed once, checking again"); two in a row is
-down. Slack hears of a failure or a partial answer only after two such checks in a row (about 10 minutes).
+down. Slack hears of a component when either of two counts reaches its mark:
 
-**Slowness alone must last.** An answer that came as it should but only past its slow mark is degraded on the page at once,
-in its own words ("Slow: answered in 6.2 s"), and Slack hears of it only when it's slow on **three checks in a row** (about 15
-minutes) — so a fresh server instance now and then never pages anyone. Any other kind of check in between starts the count
-again; a failure keeps its own rule (down on the second, Slack on the second).
+- **failed or partial checks in a row: two** (about 10 minutes). A slow or good check starts this count again.
+- **checks in a row that weren't ok, of any kind — slow, partial or failed: three** (about 15 minutes). Only a good check
+  starts this count again.
+
+So an answer that came as it should but only past its slow mark — degraded on the page at once, in its own words ("Slow:
+answered in 6.2 s") — pages only when it's slow on **three checks in a row**, and a fresh server instance now and then never
+pages anyone; while a component that is never ok — slow, partial and failed answers in any mix — pages on its third check
+(fail, slow, fail pages on the third, never the second).
 
 When the health report itself doesn't answer, its components keep their last state on the page, marked "Not checked in
 the last run", and Slack gets one line about the health report, not sixteen.
@@ -57,8 +61,9 @@ FlightCloud status
 https://status.flightcloud.com
 ```
 
-- **Down or degraded**: when a component has failed or answered in part for two checks in a row, or answered slowly for
-  three; again if it changes between degraded and down.
+- **Down or degraded**: when a component has failed or answered in part for two checks in a row, or hasn't been ok for
+  three (slow, partial or failed); again when it gets worse (degraded to down) at once, and when it gets better (down to
+  degraded) only once that has lasted three checks — down, one slow answer, then working sends only the recovery.
 - **A reminder every 2 hours** while it stays so: "Still down after 2 h 5 min: …".
 - **Recovered**, with how long it was out (from the first bad check to the first good one): "Recovered: TFRs is working
   again after 25 min (down since 18:20 UTC)." Only for something Slack was told about.

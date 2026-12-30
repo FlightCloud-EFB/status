@@ -149,18 +149,42 @@ test("a fresh instance now and then never pages: slow twice, or slow between goo
   }
 });
 
-test("a failure is as before after slow checks: degraded once, down on the second, Slack on the second", () => {
+const said = (out) => out.map((r) => r.events.map((e) => `${e.type}:${e.status}`).join());
+
+test("never ok for three checks pages on the third, whatever the mix: two slow then a failure is degraded there, down on the next", () => {
   const { out } = rounds(["slow", "slow", "fail", "fail"]);
   assert.deepEqual(out.map((r) => r.state.components["route:tfr"].status), ["degraded", "degraded", "degraded", "down"]);
-  assert.deepEqual(out.map((r) => r.events.map((e) => `${e.type}:${e.status}`).join()), ["", "", "", "alert:down"]);
-  assert.equal(out[2].state.components["route:tfr"].detail, "Failed once, checking again: Answered HTTP 502.");
+  assert.deepEqual(said(out), ["", "", "alert:degraded", "changed:down"]);
+  // A failure after checks that weren't ok isn't "once": its own words.
+  assert.equal(out[2].state.components["route:tfr"].detail, "Answered HTTP 502.");
+  assert.equal(out[2].events[0].since, new Date(T0).toISOString());
 });
 
-test("an answer between failures breaks the run, slow or not: fail, slow, fail says nothing; partial answers still count", () => {
-  assert.deepEqual(rounds(["fail", "slow", "fail"]).out.flatMap((r) => r.events), []);
-  assert.deepEqual(rounds(["slow", "fail", "slow"]).out.flatMap((r) => r.events), []);
-  // A partial answer (the health report's degraded) is a fault, not slowness: two in a row alert, as before.
-  assert.deepEqual(rounds(["degraded", "degraded"]).out[1].events.map((e) => e.type), ["alert"]);
+test("fail, slow, fail pages on the third check, never the second; slow, fail, slow likewise; two partial answers still page on the second", () => {
+  const a = rounds(["fail", "slow", "fail"]).out;
+  assert.deepEqual(said(a), ["", "", "alert:degraded"]);
+  assert.equal(a[2].events[0].detail, "Answered HTTP 502.");
+  assert.equal(a[2].events[0].since, new Date(T0).toISOString());
+  assert.deepEqual(said(rounds(["slow", "fail", "slow"]).out), ["", "", "alert:degraded"]);
+  // A partial answer (the health report's degraded) is a fault: two in a row page, as before.
+  assert.deepEqual(said(rounds(["degraded", "degraded"]).out), ["", "alert:degraded"]);
+});
+
+test("alternating slow and partial answers for six checks pages exactly once, on the third", () => {
+  const { out } = rounds(["slow", "degraded", "slow", "degraded", "slow", "degraded"]);
+  assert.deepEqual(said(out), ["", "", "alert:degraded", "", "", ""]);
+  assert.deepEqual(out.map((r) => r.incidents.opened.length), [0, 0, 1, 0, 0, 0]);
+  assert.equal(out[2].incidents.opened[0].start, new Date(T0).toISOString());
+});
+
+test("alternating failures and slow answers pages on the third, then stays quiet while nothing changes", () => {
+  assert.deepEqual(said(rounds(["fail", "slow", "fail", "slow", "fail", "slow"]).out), ["", "", "alert:degraded", "", "", ""]);
+});
+
+test("only a good check starts the count again: slow, slow, ok, slow says nothing", () => {
+  const { out } = rounds(["slow", "slow", "ok", "slow"]);
+  assert.deepEqual(out.flatMap((r) => r.events), []);
+  assert.deepEqual(out.flatMap((r) => r.incidents.opened), []);
 });
 
 test("alerted for slowness, then failing twice: 'now down'; answering slowly again says 'now degraded' only on the third; recovered once", () => {
