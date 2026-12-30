@@ -80,8 +80,11 @@ function refresh(){if(!raw||!window.fetch)return;fetch(raw,{cache:"no-store"}).t
 times();tick();refresh();setInterval(tick,30000);setInterval(refresh,120000);
 })();`;
 
-function bars(roll, label) {
-  const days = roll?.days ?? [];
+const RANK = { none: -1, ok: 0, degraded: 1, down: 2 };
+
+function bars(roll, label, current) {
+  // Today's bar is at least as bad as the state now: a span begun this run has no time credited yet.
+  const days = (roll?.days ?? []).map((d, i, all) => (i === all.length - 1 && current && RANK[current] > RANK[d.status] ? { ...d, status: current } : d));
   const title = (d) => {
     const parts = [];
     if (d.down) parts.push(`${duration(d.down * 1000)} down`);
@@ -102,7 +105,7 @@ function row(id, c, roll) {
   return `<li class="row" data-id="${esc(id)}">
 <div class="head"><span class="name">${esc(c.name)}</span><span class="pill ${c.status}">${STATUS_WORDS[c.status]}</span></div>
 <p class="detail">${esc(c.detail + since + stale)}</p>
-${bars(roll, c.name)}
+${bars(roll, c.name, c.stale ? null : c.status)}
 </li>`;
 }
 

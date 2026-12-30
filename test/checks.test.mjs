@@ -17,7 +17,7 @@ test("everything as recorded: every page, route and health component ok", async 
   assert.deepEqual(Object.keys(o).slice(0, 7), ["site:home", "site:map", "route:advisories", "route:tfr", "route:frames", "route:notams", "site:health"]);
   assert.equal(Object.keys(o).filter((k) => k.startsWith("data:")).length, 16);
   for (const x of Object.values(o)) assert.equal(x.result, "ok", `${x.id}: ${x.detail}`);
-  assert.match(o["site:home"].detail, /^Answered in \d+\.\d s\.$/);
+  assert.match(o["site:home"].detail, /^Answered in \d+ ms\.$/);
   assert.equal(o["data:gairmets"].detail, "4 snapshots, 1800Z to 0300Z · read 0 min ago.");
   assert.equal(o["data:gairmets"].name, "G-AIRMETs");
   // Every request named generically.
@@ -43,7 +43,7 @@ test("a route failing, answering without its data or slowly; the health report m
   assert.deepEqual([o["route:tfr"].result, o["route:tfr"].detail], ["fail", "Answered HTTP 502 (TFRs couldn't be loaded from the FAA)."]);
   assert.deepEqual([o["route:frames"].result, o["route:frames"].detail], ["fail", "Answered without its data."]);
   assert.equal(o["site:map"].result, "degraded");
-  assert.match(o["site:map"].detail, /^Slow: answered in 0\.\d s\.$/);
+  assert.match(o["site:map"].detail, /^Slow: answered in \d{3} ms\.$/);
   assert.deepEqual([o["site:health"].result, o["site:health"].detail], ["fail", "Answered HTTP 404."]);
   // No report: its components aren't observed at all (they keep their last state, stale).
   assert.equal(Object.keys(o).some((k) => k.startsWith("data:")), false);
@@ -66,5 +66,6 @@ test("judging an answer: nothing at all, a page that isn't one, JSON that isn't"
   assert.deepEqual(judgeAnswer(page, { status: 200, body: "hello", ms: 3 }), { result: "fail", detail: "Answered without a page." });
   assert.deepEqual(judgeAnswer(json, { status: 200, body: "<html>", ms: 3 }), { result: "fail", detail: "Answered with something other than JSON." });
   assert.deepEqual(judgeAnswer(json, { status: 503, body: JSON.stringify({ reason: "outdated" }), ms: 3 }), { result: "fail", detail: "Answered HTTP 503 (outdated)." });
-  assert.equal(judgeAnswer(json, { status: 200, body: "{}", ms: 6000 }).result, "degraded");
+  assert.deepEqual(judgeAnswer(json, { status: 200, body: "{}", ms: 6200 }), { result: "degraded", detail: "Slow: answered in 6.2 s.", json: {} });
+  assert.equal(judgeAnswer(json, { status: 200, body: "{}", ms: 340 }).detail, "Answered in 340 ms.");
 });

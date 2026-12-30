@@ -47,6 +47,14 @@ test("90 bars a row, today's red for the 15 minutes down, uptime said", () => {
   assert.match(html.slice(html.indexOf('data-id="site:home"')), /no data yet/);
 });
 
+test("today's bar is at least as bad as the state now (a span begun this run has no time yet); a stale one isn't", () => {
+  const today = { "2026-12": { days: { "2026-12-30": { "route:tfr": { ok: 600, degraded: 0, down: 0, none: 0 } } }, incidents: [] } };
+  const page = (stale) => renderPage({ state: { ...state, components: { "route:tfr": { ...state.components["route:tfr"], status: "down", stale } } }, rolls: rollup(today, ["route:tfr"], NOW), incidents: [], now: NOW, rawUrl: RAW });
+  const last = (h) => [...h.matchAll(/<i class="(\w+)"/g)].at(-1)[1];
+  assert.equal(last(page(false)), "down");
+  assert.equal(last(page(true)), "ok");
+});
+
 test("incidents in words: ongoing with its latest words, ended with its span and duration", () => {
   assert.deepEqual(incidentWords(incidents[0], NOW), { when: "Since Dec 30, 18:50 UTC", text: "G-AIRMETs has been down for 15 min: Missing the 2100Z hour (AWC didn't answer it) · read 1 min ago.", ongoing: true });
   assert.deepEqual(incidentWords(incidents[1], NOW), { when: "Dec 29, 14:10–14:35 UTC", text: "TFRs was degraded for 25 min: Slow: answered in 7.0 s.", ongoing: false });

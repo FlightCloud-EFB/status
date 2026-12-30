@@ -16,7 +16,8 @@ export async function get(url, { timeoutMs = TIMING.timeoutMs, fetchImpl = fetch
   }
 }
 
-const seconds = (ms) => `${(ms / 1000).toFixed(1)} s`;
+/** "340 ms" under a second, "6.2 s" from one. */
+const seconds = (ms) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
 
 /** A short reason a JSON error body gives ("error" or "reason"), if it gives one. */
 function reasonOf(body) {
