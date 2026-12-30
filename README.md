@@ -11,17 +11,38 @@ Every 5 minutes (GitHub's schedule; it often runs a few minutes late):
 
 | Check | ok | degraded | down |
 |---|---|---|---|
-| The home page `/` and `/map` | 200 with a page within 5 s | 200, slower than 5 s | no answer in 15 s, or anything but 200 with a page, **twice in a row** |
-| The data routes: `/api/weather/advisories`, `/api/tfr`, `/api/weather/frames` (the radar frame list), `/api/notams?airport=KPAO` | 200 with their data within 5 s | 200, slower than 5 s | no answer, an error, or 200 without the data, **twice in a row** |
-| The health report `/api/health` | 200 with a report within 5 s | slower than 5 s | no answer or no report, twice in a row |
+| The home page `/` and `/map` | 200 with a page within **5 s** | 200, slower (slow) | no answer in 15 s, or anything but 200 with a page, **twice in a row** |
+| `/api/weather/advisories` | 200 with its data within **10 s** | 200, slower (slow) | no answer, an error, or 200 without the data, **twice in a row** |
+| `/api/tfr` | 200 with its data within **10 s** | 200, slower (slow) | the same |
+| `/api/weather/frames` (the radar frame list) | 200 with its data within **8 s** | 200, slower (slow) | the same |
+| `/api/notams?airport=KPAO` | 200 with the copy within **8 s** | 200, slower (slow) | the same (a 503 when the copy can't be served) |
+| The health report `/api/health` | 200 with a report within **10 s** | slower (slow) | no answer or no report, twice in a row |
 | Each component of the health report (SIGMETs, G-AIRMETs, international SIGMETs, METARs, TAFs, radar, satellite, TFRs, NOTAMs, special use airspace, winds aloft, turbulence, icing, the FAA cycle data, the database, sign-in) | the report says ok | the report says degraded | the report says down, twice in a row |
+
+**The slow marks** are each check's own, fitted to how long it takes a fresh server instance — a cold start, which reads its
+sources for the first time — to answer (measured from outside on 2026-12-30; `src/config.mjs`). The time limit is 15 s for
+every check.
+
+| Check | Measured | Slow past |
+|---|---|---|
+| `/`, `/map` | 0.48 s, 0.35 s (static, from Vercel's CDN) | 5 s |
+| advisories | 0.34–0.46 s warm; cold, AWC's G-AIRMET hours up to 6.2 s plus the instance's start | 10 s |
+| TFRs | 2.2–2.4 s warm with each TFR's details kept; cold, the FAA's list, shapes and up to 60 details | 10 s |
+| radar frames | 0.29–0.37 s warm; cold, three NOAA capability documents (NOAA's own limit 8 s) | 8 s |
+| NOTAMs at KPAO | 0.65 s warm; cold, a database connection and the FAA cycle data's manifest | 8 s |
+| health report | 4.0–4.3 s on fresh instances before 2026-12-30's fix; it now waits for a cold read up to 9 s (4 s warm) | 10 s |
 
 The health report's own thresholds — what makes radar degraded, how old a NOTAM copy may be — are the website's, in
 flightcloud-web's `docs/STATUS.md`; this checker repeats the report's words. A route that answers but with partial data
 (a G-AIRMET hour missing) is the health report's to say, so each problem is said once.
 
 **One blip never alerts.** A failure once shows on the page as degraded ("Failed once, checking again"); two in a row is
-down. Slack hears of a component only after two checks in a row that weren't ok (about 10 minutes).
+down. Slack hears of a failure or a partial answer only after two such checks in a row (about 10 minutes).
+
+**Slowness alone must last.** An answer that came as it should but only past its slow mark is degraded on the page at once,
+in its own words ("Slow: answered in 6.2 s"), and Slack hears of it only when it's slow on **three checks in a row** (about 15
+minutes) — so a fresh server instance now and then never pages anyone. Any other kind of check in between starts the count
+again; a failure keeps its own rule (down on the second, Slack on the second).
 
 When the health report itself doesn't answer, its components keep their last state on the page, marked "Not checked in
 the last run", and Slack gets one line about the health report, not sixteen.
@@ -36,7 +57,8 @@ FlightCloud status
 https://status.flightcloud.com
 ```
 
-- **Down or degraded**: when a component has been not ok for two checks; again if it changes between degraded and down.
+- **Down or degraded**: when a component has failed or answered in part for two checks in a row, or answered slowly for
+  three; again if it changes between degraded and down.
 - **A reminder every 2 hours** while it stays so: "Still down after 2 h 5 min: …".
 - **Recovered**, with how long it was out (from the first bad check to the first good one): "Recovered: TFRs is working
   again after 25 min (down since 18:20 UTC)." Only for something Slack was told about.
