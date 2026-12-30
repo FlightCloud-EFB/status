@@ -198,3 +198,12 @@ test("alerted for slowness, then failing twice: 'now down'; answering slowly aga
   const quick = rounds(["fail", "fail", "slow", "ok"]).out;
   assert.deepEqual(quick.map((r) => r.events.map((e) => e.type).join()), ["", "alert", "", "recovered"]);
 });
+
+test("a failure right after a slow or partial check says the failure in its own words, never 'Failed once'", () => {
+  for (const first of ["slow", "degraded"]) {
+    const { out } = rounds(["ok", first, "fail"]);
+    const c = out[2].state.components["route:tfr"];
+    assert.equal(c.status, "degraded", first);
+    assert.equal(c.detail, "Answered HTTP 502.", first);
+  }
+});
