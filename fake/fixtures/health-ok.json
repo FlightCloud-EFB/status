@@ -1,12 +1,12 @@
 {
  "about": {
-  "source": "flightcloud-web's GET /api/health (branch web/health) on its tests' recorded upstreams at 2026-12-30T18:50:27Z (tests/health/route.test.ts with HEALTH_DUMP)"
+  "source": "flightcloud-web's GET /api/health (branch web/health-2, 0f6c5e9d) on its tests' recorded upstreams at 2026-12-30T18:50:27Z (tests/health/route.test.ts with HEALTH_DUMP)"
  },
  "report": {
   "v": 1,
   "overall": "ok",
   "checkedAt": "2026-12-30T18:50:27.000Z",
-  "tookMs": 62,
+  "tookMs": 69,
   "build": null,
   "components": {
    "sigmets": {
@@ -75,7 +75,7 @@
    "sua": {
     "name": "Special use airspace",
     "status": "ok",
-    "detail": "Edition 2026-12-24 until 2027-02-18 (from the store).",
+    "detail": "Edition 2026-12-24 until 2027-02-18 (published data).",
     "checkedAt": "2026-12-30T18:50:27.000Z"
    },
    "winds": {
@@ -108,7 +108,7 @@
    "database": {
     "name": "Database",
     "status": "ok",
-    "detail": "Answered in 55 ms.",
+    "detail": "Answered in 61 ms.",
     "checkedAt": "2026-12-30T18:50:27.000Z"
    },
    "signin": {
