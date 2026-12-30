@@ -1,0 +1,122 @@
+{
+ "about": {
+  "source": "flightcloud-web's GET /api/health (branch web/health) on its tests' recorded upstreams at 2026-12-30T18:50:27Z (tests/health/route.test.ts with HEALTH_DUMP)"
+ },
+ "report": {
+  "v": 1,
+  "overall": "ok",
+  "checkedAt": "2026-12-30T18:50:27.000Z",
+  "tookMs": 62,
+  "build": null,
+  "components": {
+   "sigmets": {
+    "name": "SIGMETs",
+    "status": "ok",
+    "detail": "2 in effect \u00b7 read 0 min ago.",
+    "age": 0,
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "gairmets": {
+    "name": "G-AIRMETs",
+    "status": "ok",
+    "detail": "4 snapshots, 1800Z to 0300Z \u00b7 read 0 min ago.",
+    "age": 0,
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "isigmets": {
+    "name": "International SIGMETs",
+    "status": "ok",
+    "detail": "16 in effect \u00b7 read 0 min ago.",
+    "age": 0,
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "metars": {
+    "name": "METARs",
+    "status": "ok",
+    "detail": "2,000 stations \u00b7 newest 5 min old \u00b7 KORD 59 min old.",
+    "age": 327,
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "tafs": {
+    "name": "TAFs",
+    "status": "ok",
+    "detail": "KORD's TAF issued 1 h 30 min ago.",
+    "age": 5427,
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "radar": {
+    "name": "Radar",
+    "status": "ok",
+    "detail": "10 frames \u00b7 newest 2 min old.",
+    "age": 147,
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "satellite": {
+    "name": "Satellite",
+    "status": "ok",
+    "detail": "Newest GOES infrared frame 10 min old.",
+    "age": 627,
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "tfrs": {
+    "name": "TFRs",
+    "status": "ok",
+    "detail": "37 TFRs \u00b7 read 0 min ago.",
+    "age": 0,
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "notams": {
+    "name": "NOTAMs",
+    "status": "ok",
+    "detail": "The copy is 2 min old \u00b7 last synced 1848Z.",
+    "age": 120,
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "sua": {
+    "name": "Special use airspace",
+    "status": "ok",
+    "detail": "Edition 2026-12-24 until 2027-02-18 (from the store).",
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "winds": {
+    "name": "Winds aloft",
+    "status": "ok",
+    "detail": "GFS 1200Z run, 6 h 50 min old.",
+    "age": 24627,
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "turbulence": {
+    "name": "Turbulence",
+    "status": "ok",
+    "detail": "GTG 1700Z run, 1 h 50 min old.",
+    "age": 6627,
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "icing": {
+    "name": "Icing",
+    "status": "ok",
+    "detail": "FIP / IFI 1700Z run, 1 h 50 min old.",
+    "age": 6627,
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "cycle": {
+    "name": "FAA cycle data",
+    "status": "ok",
+    "detail": "NASR cycle 2026-12-24 until 2027-01-21 \u00b7 airspace, SUA and the charts' overview 2026-12-24 until 2027-02-18.",
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "database": {
+    "name": "Database",
+    "status": "ok",
+    "detail": "Answered in 55 ms.",
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   },
+   "signin": {
+    "name": "Sign-in",
+    "status": "ok",
+    "detail": "Apple, email and passkeys on \u00b7 Google off.",
+    "checkedAt": "2026-12-30T18:50:27.000Z"
+   }
+  }
+ }
+}

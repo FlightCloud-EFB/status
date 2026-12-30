@@ -1,0 +1,12 @@
+{
+  "name": "flightcloud-status",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FlightCloud's status page and Slack alerts: a dependency-free checker run by GitHub Actions every 5 minutes, independent of flightcloud.com.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "check": "node src/run.mjs"
+  }
+}
