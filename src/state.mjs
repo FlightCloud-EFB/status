@@ -1,9 +1,10 @@
 // Each component's state from one round of observations, and what Slack should hear.
 //
 // - A failure once is "degraded" (checking again); two in a row are "down". A slow or partial answer is "degraded" at once.
-// - Slack hears of a component only after `confirm` (2) checks in a row that weren't ok — never of one blip — then again
-//   when it changes between degraded and down, every `reminderMs` (2 h) while it stays, and once when it recovers, with
-//   how long it was out. `notified` is set only when a message was delivered, so a Slack that failed hears it next run,
+// - Slack hears of a component only after `confirm` (2) failed or partial checks in a row — never of one blip — or, for an
+//   answer that was only slow, after `slowConfirm` (3) slow checks in a row (a fresh server instance now and then is
+//   slow; the page says so meanwhile); any other kind of check between starts the count again. Then again when it changes
+//   between degraded and down, every `reminderMs` (2 h) while it stays, and once when it recovers, with how long it was out. `notified` is set only when a message was delivered, so a Slack that failed hears it next run,
 //   and with no Slack at all nothing is marked (the first run with one says what's wrong now).
 // - An incident is the same span — from the first check that wasn't ok to the first that was — once confirmed.
 
@@ -14,13 +15,13 @@ const worse = (a, b) => (RANK[b] > RANK[a] ? b : a);
 
 export const emptyState = () => ({ v: 1, lastRun: null, lastDeploy: null, deployedDigest: null, components: {} });
 
-const fresh = (o) => ({ name: o.name, group: o.group, status: "ok", detail: "", since: null, worst: "ok", fails: 0, bad: 0, notified: null, recovery: null, incident: null, lastChecked: null, stale: false });
+const fresh = (o) => ({ name: o.name, group: o.group, status: "ok", detail: "", since: null, worst: "ok", fails: 0, bad: 0, slows: 0, notified: null, recovery: null, incident: null, lastChecked: null, stale: false });
 
 /**
  * One round. `prev` is the last state (not changed); returns the new state, the Slack events due, and the incidents opened,
  * updated and closed. A component not observed this round (the health report didn't answer) keeps its state, marked stale.
  */
-export function applyRound(prev, observations, now, { confirm = TIMING.confirm, reminderMs = TIMING.reminderMs } = {}) {
+export function applyRound(prev, observations, now, { confirm = TIMING.confirm, slowConfirm = TIMING.slowConfirm, reminderMs = TIMING.reminderMs } = {}) {
   const at = new Date(now).toISOString();
   const state = structuredClone(prev);
   state.lastRun = at;
@@ -37,19 +38,30 @@ export function applyRound(prev, observations, now, { confirm = TIMING.confirm, 
     c.lastChecked = at;
     c.stale = false;
 
+    // `bad` counts failed or partial checks in a row, `slows` slow ones in a row: each kind of check resets the other's.
     let status;
+    c.slows ??= 0;
     if (o.result === "fail") {
       c.fails += 1;
       c.bad += 1;
+      c.slows = 0;
       status = c.fails >= confirm ? "down" : "degraded";
       c.detail = c.fails >= confirm ? o.detail : `Failed once, checking again: ${o.detail}`;
     } else if (o.result === "degraded") {
       c.fails = 0;
       c.bad += 1;
+      c.slows = 0;
+      status = "degraded";
+      c.detail = o.detail;
+    } else if (o.result === "slow") {
+      c.fails = 0;
+      c.bad = 0;
+      c.slows += 1;
       status = "degraded";
       c.detail = o.detail;
     } else {
       c.fails = 0;
+      c.slows = 0;
       status = "ok";
       c.detail = o.detail;
     }
@@ -62,7 +74,7 @@ export function applyRound(prev, observations, now, { confirm = TIMING.confirm, 
       }
       c.worst = worse(c.worst, status);
       c.status = status;
-      if (c.bad >= confirm) {
+      if (c.bad >= confirm || c.slows >= slowConfirm) {
         if (!c.incident) {
           c.incident = { id: `${c.since}~${o.id}`, component: o.id, name: o.name, start: c.since, end: null, worst: c.worst, detail: c.detail, lastDetail: c.detail };
           incidents.opened.push(c.incident);

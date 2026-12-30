@@ -92,6 +92,31 @@ test("the health report gone: one component down, its parts kept as last seen an
   assert.match(readFileSync(join(d.out, "index.html"), "utf8"), /\(Not checked in the last run\.\)/);
 });
 
+test("a slow health report (a fresh instance): the page says so at once, Slack only when it's slow a third time in a row", async () => {
+  site.reset();
+  slack.messages.length = 0;
+  const d = dirs();
+  const slowHealth = { ...healthWith({}), delayMs: 300 };
+  site.set("/api/health", slowHealth);
+  const opts = { checkOptions: { slowMs: 200 } };
+  const r1 = await once(d, T0, opts);
+  assert.equal(r1.state.components["site:health"].status, "degraded");
+  assert.match(r1.state.components["site:health"].detail, /^Slow: answered in \d{3} ms\.$/);
+  await once(d, T0 + 5 * MIN, opts);
+  assert.equal(slack.messages.length, 0);
+  // A fast one between: the count starts again.
+  site.reset();
+  await once(d, T0 + 10 * MIN, opts);
+  site.set("/api/health", slowHealth);
+  await once(d, T0 + 15 * MIN, opts);
+  await once(d, T0 + 20 * MIN, opts);
+  assert.equal(slack.messages.length, 0);
+  await once(d, T0 + 25 * MIN, opts);
+  assert.equal(slack.messages.length, 1);
+  assert.match(slack.messages[0].body.text, /^FlightCloud status\n• Health report is degraded: Slow: answered in \d{3} ms\. Since 19:05 UTC\.\nhttps:\/\/status\.flightcloud\.com$/);
+  site.reset();
+});
+
 test("Slack absent: the run carries on and says so; nothing marked, so the first run with Slack says what's wrong", async () => {
   site.reset();
   site.set("/api/tfr", { status: 502, body: "{}" });

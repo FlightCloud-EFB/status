@@ -1,5 +1,6 @@
 // One round of checks against the site: each page and route answered and judged, and the health report's components.
-// An observation is { id, name, group, result: "ok" | "degraded" | "fail", detail, ms? }.
+// An observation is { id, name, group, result, detail, ms? }: result "ok"; "slow" (it answered as it should, only past its
+// check's slow mark); "degraded" (a partial answer: the health report's own degraded); or "fail".
 
 import { HEALTH_CHECK, SITE_CHECKS, TIMING, USER_AGENT } from "./config.mjs";
 
@@ -30,8 +31,12 @@ function reasonOf(body) {
   }
 }
 
-/** What one answer says about a page or route: failed, slow, or ok — and the parsed JSON when it is JSON. */
-export function judgeAnswer(check, r, { slowMs = TIMING.slowMs, timeoutMs = TIMING.timeoutMs } = {}) {
+/**
+ * What one answer says about a page or route: failed, slow (past the check's own mark; `slowMs` here overrides every
+ * check's, for tests), or ok — and the parsed JSON when it is JSON.
+ */
+export function judgeAnswer(check, r, { slowMs, timeoutMs = TIMING.timeoutMs } = {}) {
+  const slowMark = slowMs ?? check.slowMs ?? TIMING.slowMs;
   if (r.status === 0) return { result: "fail", detail: r.error === "timeout" ? `No answer in ${+(timeoutMs / 1000).toFixed(1)} s.` : "Couldn't connect." };
   if (r.status !== 200) {
     const why = reasonOf(r.body ?? "");
@@ -48,7 +53,7 @@ export function judgeAnswer(check, r, { slowMs = TIMING.slowMs, timeoutMs = TIMI
     }
     if (typeof check.expect === "function" && !check.expect(json)) return { result: "fail", detail: "Answered without its data." };
   }
-  if (r.ms > slowMs) return { result: "degraded", detail: `Slow: answered in ${seconds(r.ms)}.`, json };
+  if (r.ms > slowMark) return { result: "slow", detail: `Slow: answered in ${seconds(r.ms)}.`, json };
   return { result: "ok", detail: `Answered in ${seconds(r.ms)}.`, json };
 }
 

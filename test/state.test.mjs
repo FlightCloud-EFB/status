@@ -6,7 +6,8 @@ import { applyRound, emptyState, markDelivered, overall, publicStatus } from "..
 
 const T0 = Date.parse("2026-12-30T18:50:00Z");
 const MIN = 60_000;
-const obs = (result, detail = result === "ok" ? "Answered in 0.4 s." : "Answered HTTP 502.") => [{ id: "route:tfr", name: "TFRs", group: "routes", result, detail }];
+const WORDS = { ok: "Answered in 0.4 s.", slow: "Slow: answered in 6.2 s.", fail: "Answered HTTP 502.", degraded: "3 of 59 TFRs without their times." };
+const obs = (result, detail = WORDS[result]) => [{ id: "route:tfr", name: "TFRs", group: "routes", result, detail }];
 
 /** Runs rounds every 5 minutes from T0, delivering every event (a Slack that works); returns each round's events. */
 function rounds(results, { deliver = true, start = emptyState(), every = 5 * MIN } = {}) {
@@ -123,4 +124,53 @@ test("a component the round couldn't see keeps its state, marked stale; the over
   const pub = publicStatus(r2.state);
   assert.deepEqual(Object.keys(pub.components["data:radar"]).sort(), ["detail", "group", "lastChecked", "name", "since", "stale", "status"]);
   assert.equal(JSON.stringify(pub).includes("notified"), false);
+});
+
+// Slowness alone (2026-12-30, the coordinator: "a fresh server instance now and then never pages the owner").
+
+test("slow alone: degraded on the page at once, in its own words; Slack only on the third slow check in a row", () => {
+  const { out } = rounds(["slow", "slow", "slow", "slow"]);
+  assert.deepEqual(out.map((r) => r.state.components["route:tfr"].status), ["degraded", "degraded", "degraded", "degraded"]);
+  assert.equal(out[0].state.components["route:tfr"].detail, "Slow: answered in 6.2 s.");
+  assert.deepEqual(out.map((r) => r.events.map((e) => `${e.type}:${e.status}`).join()), ["", "", "alert:degraded", ""]);
+  assert.equal(out[2].events[0].since, new Date(T0).toISOString());
+  assert.equal(out[2].events[0].detail, "Slow: answered in 6.2 s.");
+  // The incident opens with the alert, from the first slow check.
+  assert.deepEqual(out.map((r) => r.incidents.opened.length), [0, 0, 1, 0]);
+  assert.equal(out[2].incidents.opened[0].start, new Date(T0).toISOString());
+});
+
+test("a fresh instance now and then never pages: slow twice, or slow between good checks, says nothing and opens nothing", () => {
+  for (const seq of [["slow", "slow", "ok"], ["slow", "ok", "slow", "ok", "slow", "slow", "ok"]]) {
+    const { out, state } = rounds(seq);
+    assert.deepEqual(out.flatMap((r) => r.events), [], seq.join());
+    assert.deepEqual(out.flatMap((r) => r.incidents.opened), [], seq.join());
+    assert.equal(state.components["route:tfr"].status, "ok");
+  }
+});
+
+test("a failure is as before after slow checks: degraded once, down on the second, Slack on the second", () => {
+  const { out } = rounds(["slow", "slow", "fail", "fail"]);
+  assert.deepEqual(out.map((r) => r.state.components["route:tfr"].status), ["degraded", "degraded", "degraded", "down"]);
+  assert.deepEqual(out.map((r) => r.events.map((e) => `${e.type}:${e.status}`).join()), ["", "", "", "alert:down"]);
+  assert.equal(out[2].state.components["route:tfr"].detail, "Failed once, checking again: Answered HTTP 502.");
+});
+
+test("an answer between failures breaks the run, slow or not: fail, slow, fail says nothing; partial answers still count", () => {
+  assert.deepEqual(rounds(["fail", "slow", "fail"]).out.flatMap((r) => r.events), []);
+  assert.deepEqual(rounds(["slow", "fail", "slow"]).out.flatMap((r) => r.events), []);
+  // A partial answer (the health report's degraded) is a fault, not slowness: two in a row alert, as before.
+  assert.deepEqual(rounds(["degraded", "degraded"]).out[1].events.map((e) => e.type), ["alert"]);
+});
+
+test("alerted for slowness, then failing twice: 'now down'; answering slowly again says 'now degraded' only on the third; recovered once", () => {
+  const { out } = rounds(["slow", "slow", "slow", "fail", "fail", "slow", "slow", "slow", "ok"]);
+  assert.deepEqual(
+    out.map((r) => r.events.map((e) => `${e.type}:${e.status}`).join()),
+    ["", "", "alert:degraded", "", "changed:down", "", "", "changed:degraded", "recovered:ok"],
+  );
+  assert.equal(out[8].events[0].outMs, 40 * MIN);
+  // Down, then slow once, then working: no "now degraded" in between, just the recovery.
+  const quick = rounds(["fail", "fail", "slow", "ok"]).out;
+  assert.deepEqual(quick.map((r) => r.events.map((e) => e.type).join()), ["", "alert", "", "recovered"]);
 });
