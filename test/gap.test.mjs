@@ -90,3 +90,15 @@ test("with no webhook the gap line is logged and dropped: a webhook set later do
   await once(d, at("2026-12-31T03:17:00Z"));
   assert.equal(slack.messages.length, 0);
 });
+
+test("a gap is measured from the last round, never the last deploy: a round 5 minutes after the last, the page deployed 50 minutes ago, is no gap (the coordinator's check)", async () => {
+  site.reset();
+  slack.messages.length = 0;
+  const d = dirs();
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  mkdirSync(d.data, { recursive: true });
+  writeFileSync(join(d.data, "state.json"), JSON.stringify({ v: 1, lastRun: "2026-12-31T02:55:00.000Z", lastDeploy: "2026-12-31T02:10:00.000Z", deployedDigest: null, components: {} }));
+  const r = await once(d, at("2026-12-31T03:00:00Z"));
+  assert.equal(r.gap, undefined);
+  assert.equal(slack.messages.length, 0);
+});

@@ -114,3 +114,17 @@ test("text from a report is escaped", () => {
   assert.equal(h.includes("<img src=x"), false);
   assert.match(h, /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
 });
+
+test("the page says what it loads: its live status file from GitHub, and nothing else (the coordinator's check)", async () => {
+  const { renderPage } = await import("../src/render.mjs");
+  const src = (await import("node:fs")).readFileSync(new URL("../src/render.mjs", import.meta.url), "utf8");
+  assert.match(src, /connect-src https:\/\/raw\.githubusercontent\.com;/);
+  assert.match(src, /Besides itself, it loads only its live status file, from GitHub, which also hosts it\./);
+  assert.doesNotMatch(src, /loads nothing from anyone else/);
+  assert.equal(typeof renderPage, "function");
+});
+
+test("the page reads its live file again every 2 minutes, and its clock every 30 seconds (the coordinator's check)", () => {
+  assert.match(PAGE_SCRIPT, /setInterval\(refresh,120000\)/);
+  assert.match(PAGE_SCRIPT, /setInterval\(tick,30000\)/);
+});

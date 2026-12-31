@@ -199,7 +199,7 @@ ${groups}
 </main>
 <footer>
 <p>FlightCloud's checker runs on GitHub Actions every 5 minutes, outside flightcloud.com and its hosting, so this page still answers when the site doesn't. It reads the site's pages, its public data routes and its health report; a failure twice in a row is down. Times are UTC; GitHub's schedule can run a few minutes late.</p>
-<p>This page sets no cookies and loads nothing from anyone else. ${repoUrl ? `<a href="${esc(repoUrl)}">How it works</a> · ` : ""}${rawUrl ? `<a href="${esc(rawUrl)}">status.json</a> · ` : ""}<a href="https://flightcloud.com">flightcloud.com</a></p>
+<p>This page sets no cookies. Besides itself, it loads only its live status file, from GitHub, which also hosts it. ${repoUrl ? `<a href="${esc(repoUrl)}">How it works</a> · ` : ""}${rawUrl ? `<a href="${esc(rawUrl)}">status.json</a> · ` : ""}<a href="https://flightcloud.com">flightcloud.com</a></p>
 </footer>
 </div>
 <script>${SCRIPT}</script>
