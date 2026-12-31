@@ -7,7 +7,10 @@ keep working when the website, its hosting or its database don't.
 
 ## What it checks
 
-Every 5 minutes (GitHub's schedule; it often runs a few minutes late):
+Every 5 minutes. GitHub's schedule alone can't promise that — it fires late and skips firings, sometimes for hours — so a
+scheduled run **checks for about an hour**: a round when it starts, then one at each 5-minute mark (on the clock), until
+55 minutes have passed; then it ends and the run waiting starts the next hour (below, How it keeps checking). A push or a
+run by hand does one round.
 
 | Check | ok | degraded | down |
 |---|---|---|---|
@@ -86,9 +89,50 @@ delivered: HTTP 404", or "Slack not configured" when the secret isn't set); the 
 Each component's state in plain words, 90-day bars (a day is red with any time down, amber with any time degraded, grey
 with no data; hover for the minutes), the share of measured time not down, the incidents of the last 90 days worded from
 the log, "Last checked" in UTC and in the reader's own time, and how long ago the checker ran — **said plainly in red once
-it's more than 30 minutes**. Light and dark follow the reader's setting; readable on a phone. No cookies, no analytics, and
-nothing loaded from anyone else: the HTML and CSS are one file, its one small script is pinned by hash in the page's
+it's more than 15 minutes** (rounds every 5 minutes, a run's hand-over under a minute, GitHub's cache of `status.json` up
+to 5). Light and dark follow the reader's setting; readable on a phone. No cookies, no analytics, and nothing loaded from
+anyone else: the HTML and CSS are one file, its one small script is pinned by hash in the page's
 Content-Security-Policy, and the only request it makes is for `status.json` below.
+
+### How it keeps checking
+
+- **One run, about an hour.** A scheduled run loops: a round, the state saved, a wait to the next 5-minute mark, and so on;
+  it starts no round 55 minutes or more after it began, so it ends inside its job's 65-minute limit.
+- **One run waiting.** The workflow's concurrency group runs one run at a time and keeps one more waiting (never
+  cancelling the one running); the schedule stays `*/5`, GitHub's shortest, so any firing during the hour leaves a run
+  waiting, and it starts as the hour ends. One firing an hour is enough for checks every 5 minutes. (A firing costs nothing
+  while it waits; a sparser schedule would only lower the chance one lands.)
+- **A push or a run by hand does one round**, as before; the Slack test box works as before. Started while an hour's run is
+  going, it waits for it — and, being the one waiting, it takes that place: the hour's successor is then the next scheduled
+  firing after it (a gap meanwhile is said, below).
+- **A gap is said.** When a round starts more than 15 minutes after the last, Slack hears one line — "The checker was quiet
+  from 02:09 to 03:12 UTC (1 h 3 min: GitHub didn't start it, or a run didn't finish); nothing was checked in that time." —
+  and the page's incidents list it. Once per gap (a line Slack didn't take goes with the next round; with no webhook it's
+  logged and dropped).
+- **Cost.** Standard GitHub-hosted runners are free for public repositories, so this costs nothing as it is. If the
+  repository ever went private, the checker would run about 24 hours a day — about 43,000 runner-minutes a month, far past
+  a plan's included minutes (a few thousand); at GitHub's published per-minute rate for a standard Linux runner (well under
+  a cent a minute) that's a few hundred dollars a month. Check GitHub's current prices before making it private.
+
+### Sentry check-ins (optional: a dead man's switch outside GitHub)
+
+If GitHub stops running the checker at all, the checker can't say so. A Sentry Cron Monitor can: each round checks in to
+it (one GET, no SDK; its address never logged), and Sentry tells Slack through its own Slack integration when the
+check-ins stop. Off until `SENTRY_CRON_URL` is set. The owner's steps:
+
+1. In Sentry (the FlightCloud organization), **Crons → Add Monitor** (under Insights in newer menus). Name it
+   `flightcloud-status`, any project (the website's is fine). Schedule: **Interval, every 5 minutes**. Check-in margin
+   (grace period): **10 minutes**, so a run's hand-over never trips it. Failure tolerance: 1. Max runtime: leave as is (the
+   checker sends only "ok" check-ins).
+2. In the monitor's alert, notify your Slack channel (Sentry's Slack integration, under Settings → Integrations, connects
+   it once).
+3. From the monitor's setup instructions (the **cURL** / HTTP tab), copy the check-in address — it looks like
+   `https://o0000000.ingest.us.sentry.io/api/0000000/cron/flightcloud-status/<public key>/` — without the `?status=…` part
+   (the checker adds `status=ok`).
+4. In this repository: **Settings → Secrets and variables → Actions → Variables → New repository variable**, name
+   `SENTRY_CRON_URL`, the address as its value. (A variable, not a secret: the address carries only a public key.)
+5. **Actions → Check FlightCloud → Run workflow**; the monitor shows a check-in. Sentry's free plan includes one cron
+   monitor (check your plan).
 
 ### State, history and GitHub's limits (and why)
 
@@ -96,27 +140,32 @@ Content-Security-Policy, and the only request it makes is for `status.json` belo
   counters, what Slack was told), `data/status.json` (the public summary the page reads) and `data/history/YYYY-MM.json`
   (seconds ok / degraded / down / no data per component per UTC day, and the incident log: one entry per confirmed span,
   from the first bad check to the first good one, with its worst state and words).
-- **Each run replaces that branch's single commit** (force-pushed; a separate index, so `main` is never touched). The next
-  run must know the last state every 5 minutes, and the page's "last checked" must be honest to the minute; committing to
+- **Each round replaces that branch's single commit** (force-pushed; a separate index, so `main` is never touched). The next
+  round must know the last state every 5 minutes, and the page's "last checked" must be honest to the minute; committing to
   `main` every 5 minutes would bury the code under 288 commits a day. The history files carry the record, so nothing is
   lost by not keeping the branch's history.
-- **The page is deployed only when what it shows changes** — a component's state, an incident, the day (the bars move) —
-  **and otherwise at most hourly**, never every 5 minutes (GitHub Pages' build limit is about 10 an hour, and each deploy
-  is a job of its own). Between deploys the page reads the live `status.json` from
-  `https://raw.githubusercontent.com/FlightCloud-EFB/status/status-data/data/status.json` when it opens and every 2 minutes,
-  and updates itself. GitHub's CDN may hold that file up to 5 minutes, so the page can be up to 5 minutes behind the last
-  run; without script, it shows the state as of its last deploy, its time stated.
+- **The page is live without a deploy each round.** `status.json` carries everything the page shows — each component's
+  state and words, its 90 days as letters, its uptime, the incidents in words — and the page reads it from
+  `https://raw.githubusercontent.com/FlightCloud-EFB/status/status-data/data/status.json` when it opens and every 2
+  minutes, and updates itself (headline, rows, every day's bar, uptime, incidents). Measured on 2026-12-31: that address
+  answers `access-control-allow-origin: *`, `cross-origin-resource-policy: cross-origin` and `cache-control: max-age=300`,
+  so the page can be up to 5 minutes behind the last round. Pages deploys stay in their own job (the only one with the
+  Pages and id-token permissions; the job that checks has none): at the end of a run, only when what the page shows changed
+  (a state, an incident, the day) or an hour has passed, and on a code push — never every round. Without script, the page
+  shows the state as of its last deploy, its time stated.
 - **Uptime is time, not samples**: each run credits the time since the last run (at most 15 minutes; a longer gap is no
   data) to the state each component was in.
 
 ## Limits — what it can't tell you
 
-- **If GitHub Actions stops running the schedule, nothing alerts.** GitHub can delay scheduled runs (minutes, sometimes
-  more under load), skip them, or switch a public repository's schedule off after 60 days without activity. The workflow
-  pushes an empty "keep alive" commit to `main` when it's been 45 days, and the page shows plainly when the checker hasn't
-  run for 30 minutes — but no message is sent then. If the page says the checker is stale, open the repository's
-  Actions tab (re-enable the workflow if GitHub turned it off). When a scheduled run fails outright, GitHub notifies the
-  person who last changed the workflow's schedule (their notification settings permitting).
+- **If GitHub Actions stops running the checker altogether, Slack hears nothing from it** — unless the Sentry check-ins
+  (above) are set up, which alert from outside GitHub. GitHub can delay scheduled runs, skip them (on 2026-12-31 it fired
+  `*/5` once in about 3 hours), or switch a public repository's schedule off after 60 days without activity. The hour-long
+  runs need only one firing an hour; a gap is said when the checker comes back; the workflow pushes an empty "keep alive"
+  commit to `main` when it's been 45 days; and the page shows plainly when the checker hasn't run for 15 minutes. If the
+  page says the checker is stale, open the repository's Actions tab (re-enable the workflow if GitHub turned it off).
+  When a scheduled run fails outright, GitHub notifies the person who last changed the workflow's schedule (their
+  notification settings permitting).
 - It sees the site from GitHub's machines (US data centres): a problem only some places see may not show.
 - It reads the public routes as any visitor would — through Vercel's CDN — so a cached answer can hide a failure behind it
   for that route's cache time (the health report is never cached).
@@ -172,5 +221,8 @@ recorded answers of 2026-12-30 (`fake/fixtures/`).
 - `src/history.mjs` — time per day, the 90-day rollup, the incident log by month.
 - `src/slack.mjs` — the message and the webhook.
 - `src/render.mjs` — the page.
-- `src/run.mjs` — one run: read, check, credit, apply, notify, save, render, decide on a deploy.
+- `src/run.mjs` — a round (read, check, credit, apply, say a gap, notify, save, check in), the page (render, decide on a
+  deploy), the state saved to `status-data`, and the command line.
+- `src/loop.mjs` — a scheduled run's hour of rounds, one at each 5-minute mark.
+- `src/checkin.mjs` — the optional Sentry Cron Monitor check-in.
 - `.github/workflows/check.yml` — the schedule, the state branch, the deploy.

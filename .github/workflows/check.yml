@@ -1,5 +1,7 @@
 # Every 5 minutes: check flightcloud.com, tell Slack what changed, keep the state on the status-data branch, and deploy
-# the status page to GitHub Pages when what it shows changed (or hourly). README.md says why each part is as it is.
+# the status page to GitHub Pages when what it shows changed (or hourly). A scheduled run checks for about an hour, one
+# round at each 5-minute mark, so one firing of GitHub's schedule an hour keeps the checks going (it skips many); a push
+# or a run by hand does one round. README.md says why each part is as it is.
 name: Check FlightCloud
 
 on:
@@ -18,7 +20,7 @@ on:
 permissions:
   contents: read
 
-# One run at a time: two runs must never read the same state.
+# One run at a time, one waiting: two runs must never read the same state, and the run waiting starts as the hour ends.
 concurrency:
   group: status-check
   cancel-in-progress: false
@@ -26,7 +28,8 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # The loop stops starting rounds 55 minutes in; setup, the last round, the page and its packaging fit the rest.
+    timeout-minutes: 65
     permissions:
       contents: write # the state on status-data; the 45-day keepalive on main
     outputs:
@@ -47,29 +50,24 @@ jobs:
             echo "No status-data branch yet: the first run starts with no state."
           fi
 
-      - name: Check
+      # Each round saves the state as status-data's one commit (a separate index: main's checkout is never touched), so the
+      # page's live status.json is at most a round old; the page itself is packaged once the rounds end.
+      - name: Check (on a schedule, for about an hour)
         id: check
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           FORCE_DEPLOY: ${{ github.event_name != 'schedule' && '1' || '' }}
+          # Only a scheduled run loops; a push or a run by hand does one round.
+          LOOP: ${{ github.event_name == 'schedule' && '1' || '' }}
           # The box on Run workflow: one test message besides the check (never on a schedule).
           SLACK_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.slack_test && '1' || '' }}
-        run: node src/run.mjs --data .state/data --out _site
-
-      - name: Save the state (one commit on status-data, replaced each run)
-        env:
+          # Optional: a Sentry Cron Monitor's check-in address (a repository variable), a check-in each round.
+          SENTRY_CRON_URL: ${{ vars.SENTRY_CRON_URL }}
           GIT_AUTHOR_NAME: github-actions[bot]
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-        run: |
-          # A separate index and .state as the work tree: main's checkout and index are never touched.
-          export GIT_INDEX_FILE="$RUNNER_TEMP/status-index"
-          rm -f "$GIT_INDEX_FILE"
-          git --work-tree="$PWD/.state" -C .state add --all .
-          tree=$(git write-tree)
-          commit=$(git commit-tree "$tree" -m "Status at $(date -u +%Y-%m-%dT%H:%MZ)")
-          git push --quiet --force origin "${commit}:refs/heads/status-data"
+        run: node src/run.mjs --data .state/data --out _site --save .state
 
       - name: Keep the schedule alive (GitHub turns a public repo's schedule off after 60 days without activity)
         if: github.event_name == 'schedule'

@@ -12,8 +12,15 @@ const since = (iso, now) => {
   return new Date(t).toISOString().slice(0, 10) === new Date(now).toISOString().slice(0, 10) ? utc(t) : when(t);
 };
 
+/** "02:09 to 03:12 UTC" on one day, else "Dec 30, 23:50 UTC to Dec 31, 01:10 UTC". */
+function span(fromIso, toIso) {
+  const [a, b] = [Date.parse(fromIso), Date.parse(toIso)];
+  return new Date(a).toISOString().slice(0, 10) === new Date(b).toISOString().slice(0, 10) ? `${utc(a).replace(" UTC", "")} to ${utc(b)}` : `${when(a)} to ${when(b)}`;
+}
+
 /** One event in one line. */
 export function line(e, now) {
+  if (e.type === "gap") return `The checker was quiet from ${span(e.from, e.to)} (${duration(Date.parse(e.to) - Date.parse(e.from))}: GitHub didn't start it, or a run didn't finish); nothing was checked in that time.`;
   if (e.type === "recovered") return `Recovered: ${e.name} is working again after ${duration(e.outMs)} (${WORD[e.worst] ?? "out"} since ${since(e.since, now)}).`;
   if (e.type === "reminder") return `Still ${WORD[e.status]} after ${duration(now - Date.parse(e.since))}: ${e.name} — ${e.detail} Since ${since(e.since, now)}.`;
   if (e.type === "changed") return `${e.name} is now ${WORD[e.status]}: ${e.detail} Since ${since(e.since, now)}.`;
@@ -22,9 +29,9 @@ export function line(e, now) {
 
 /** The message: a line per event (the worst first), then the status page. */
 export function message(events, now, pageUrl = PAGE_URL) {
-  const order = { alert: 0, changed: 0, reminder: 1, recovered: 2 };
+  const order = { gap: -1, alert: 0, changed: 0, reminder: 1, recovered: 2 };
   const rank = { down: 0, degraded: 1, ok: 2 };
-  const sorted = [...events].sort((a, b) => order[a.type] - order[b.type] || rank[a.status] - rank[b.status] || a.name.localeCompare(b.name));
+  const sorted = [...events].sort((a, b) => order[a.type] - order[b.type] || (rank[a.status] ?? 0) - (rank[b.status] ?? 0) || (a.name ?? "").localeCompare(b.name ?? ""));
   return { text: [`FlightCloud status`, ...sorted.map((e) => `• ${line(e, now)}`), pageUrl].join("\n") };
 }
 

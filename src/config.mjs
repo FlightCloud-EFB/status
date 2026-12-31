@@ -26,8 +26,16 @@ export const TIMING = {
   reminderMs: 2 * 3600_000,
   /** Without a change, the page is deployed again at most this often (GitHub Pages; the live state is status.json). */
   deployEveryMs: 3600_000,
-  /** The page calls the checker stale when it hasn't run for this long. */
-  staleMs: 30 * 60_000,
+  /**
+   * The page calls the checker stale when it hasn't run for this long: rounds every 5 minutes, a run's hand-over to the
+   * next under a minute, GitHub's cache of status.json up to 5 minutes.
+   */
+  staleMs: 15 * 60_000,
+  /** A scheduled run checks for this long, one round at each 5-minute mark, then hands over to the run waiting. */
+  loopMs: 55 * 60_000,
+  everyMs: 5 * 60_000,
+  /** A round starting more than this long after the last tells Slack the checker was quiet (once per gap). */
+  gapMs: 15 * 60_000,
   /** A gap between two runs longer than this is counted only up to this long; the rest is "no data". */
   maxCreditMs: 15 * 60_000,
   /** Days of history on the page. */

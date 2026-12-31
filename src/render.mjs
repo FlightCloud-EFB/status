@@ -62,6 +62,7 @@ footer p{margin:0 0 8px}
 // Fixed text: the data it needs is in the body's data- attributes, so its hash (in the CSP) never changes with the state.
 const SCRIPT = `(function(){
 var b=document.body,raw=b.getAttribute("data-raw"),staleMs=+b.getAttribute("data-stale-ms"),last=Date.parse(b.getAttribute("data-last-run"));
+var cls={o:"ok",d:"degraded",D:"down",n:"none"};function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 var words={ok:"Working",degraded:"Degraded",down:"Down"},head={ok:"Everything is working",degraded:"Something isn't working fully",down:"Something is down"};
 function dur(ms){var m=Math.floor(Math.max(0,ms)/60000);if(m<1)return"under a minute";if(m<60)return m+" min";var h=Math.floor(m/60);if(h<24)return m%60?h+" h "+m%60+" min":h+" h";var d=Math.floor(h/24);return h%24?d+" d "+h%24+" h":d+" d"}
 function utc(t){var d=new Date(t);return("0"+d.getUTCHours()).slice(-2)+":"+("0"+d.getUTCMinutes()).slice(-2)+" UTC"}
@@ -74,7 +75,11 @@ var t=document.getElementById("checked");if(t){t.setAttribute("datetime",j.lastR
 var sum=document.getElementById("summary");if(sum&&words[j.overall]){sum.className="card summary s-"+j.overall;document.getElementById("headline").textContent=head[j.overall]}
 for(var id in j.components){var c=j.components[id],row=document.querySelector('[data-id="'+id.replace(/"/g,"")+'"]');if(!row||!words[c.status])continue;
 var p=row.querySelector(".pill");p.className="pill "+c.status;p.textContent=words[c.status];
-row.querySelector(".detail").textContent=c.detail+(c.since&&c.status!=="ok"?" Since "+utc(Date.parse(c.since))+".":"")+(c.stale?" (Not checked in the last run.)":"")}
+row.querySelector(".detail").textContent=c.detail+(c.since&&c.status!=="ok"?" Since "+utc(Date.parse(c.since))+".":"")+(c.stale?" (Not checked in the last run.)":"");
+var bs=row.querySelectorAll(".bars i"),bl=j.bars&&j.bars[id];if(bl&&bs.length===bl.length)for(var k=0;k<bl.length;k++)if(cls[bl[k]])bs[k].className=cls[bl[k]];
+var u=row.querySelector(".up");if(u&&j.uptime&&j.uptime[id])u.textContent=j.uptime[id]}
+var box=document.getElementById("incidents");if(box&&j.incidents){var h="";for(var n=0;n<j.incidents.length;n++){var i=j.incidents[n];h+='<li><p class="when">'+esc(i.when)+(i.ongoing?'<span class="tag '+(i.worst==="down"?"down":"degraded")+'">Ongoing</span>':"")+"</p><p>"+esc(i.text)+"</p></li>"}
+box.innerHTML=h?'<ol class="incidents">'+h+"</ol>":'<p class="empty">No incidents in the last ${TIMING.days} days.</p>'}
 times()}
 function refresh(){if(!raw||!window.fetch)return;fetch(raw,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){apply(j);tick()}).catch(function(){})}
 times();tick();refresh();setInterval(tick,30000);setInterval(refresh,120000);
@@ -82,9 +87,19 @@ times();tick();refresh();setInterval(tick,30000);setInterval(refresh,120000);
 
 const RANK = { none: -1, ok: 0, degraded: 1, down: 2 };
 
+/** A component's days for the bars: today's at least as bad as the state now (a span begun this round has no time credited yet). */
+export function barDays(roll, current) {
+  return (roll?.days ?? []).map((d, i, all) => (i === all.length - 1 && current && RANK[current] > RANK[d.status] ? { ...d, status: current } : d));
+}
+
+/** The days as letters for the live page (status.json): o ok, d degraded, D down, n no data. */
+export const barLetters = (roll, current) => barDays(roll, current).map((d) => ({ ok: "o", degraded: "d", down: "D" })[d.status] ?? "n").join("");
+
+/** "99.95% up", or "no data yet". */
+export const uptimeWords = (roll) => (roll?.uptime === null || roll?.uptime === undefined ? "no data yet" : `${(Math.floor(roll.uptime * 10000) / 100).toFixed(2)}% up`);
+
 function bars(roll, label, current) {
-  // Today's bar is at least as bad as the state now: a span begun this run has no time credited yet.
-  const days = (roll?.days ?? []).map((d, i, all) => (i === all.length - 1 && current && RANK[current] > RANK[d.status] ? { ...d, status: current } : d));
+  const days = barDays(roll, current);
   const title = (d) => {
     const parts = [];
     if (d.down) parts.push(`${duration(d.down * 1000)} down`);
@@ -92,11 +107,11 @@ function bars(roll, label, current) {
     if (!parts.length) parts.push(d.ok ? "working" : "no data");
     return `${shortDay(Date.parse(`${d.day}T00:00:00Z`))}: ${parts.join(", ")}`;
   };
-  const up = roll?.uptime === null || roll?.uptime === undefined ? "no data yet" : `${(Math.floor(roll.uptime * 10000) / 100).toFixed(2)}% up`;
+  const up = uptimeWords(roll);
   const bad = days.filter((d) => d.status === "down").length;
   const aria = `${label}, the last ${days.length} days: ${up}${bad ? `, ${bad} ${bad === 1 ? "day" : "days"} with time down` : ""}.`;
   return `<div class="bars" role="img" aria-label="${esc(aria)}">${days.map((d) => `<i class="${d.status}" title="${esc(title(d))}"></i>`).join("")}</div>
-<div class="scale" aria-hidden="true"><span>${days.length} days ago</span><span>${esc(up)}</span><span>Today</span></div>`;
+<div class="scale" aria-hidden="true"><span>${days.length} days ago</span><span class="up">${esc(up)}</span><span>Today</span></div>`;
 }
 
 function row(id, c, roll) {
@@ -112,6 +127,13 @@ ${bars(roll, c.name, c.stale ? null : c.status)}
 /** An incident in words, from the log. */
 export function incidentWords(i, now) {
   const start = Date.parse(i.start);
+  if (i.component === "checker") {
+    // A gap: the checker itself was quiet (src/run.mjs `round`).
+    const end = Date.parse(i.end ?? new Date(now).toISOString());
+    const sameDay = new Date(start).toISOString().slice(0, 10) === new Date(end).toISOString().slice(0, 10);
+    const span = sameDay ? `${shortDay(start)}, ${utc(start).replace(" UTC", "")}–${utc(end)}` : `${when(start)} – ${when(end)}`;
+    return { when: span, text: `The checker was quiet for ${duration(end - start)}: nothing was checked.`, ongoing: false };
+  }
   const word = i.worst === "down" ? "down" : "degraded";
   if (!i.end) return { when: `Since ${when(start)}`, text: `${i.name} has been ${word} for ${duration(now - start)}: ${i.lastDetail ?? i.detail}`, ongoing: true };
   const end = Date.parse(i.end);
@@ -173,7 +195,7 @@ ${items.map(([id, c]) => row(id, c, rolls[id])).join("\n")}
 </section>
 ${groups}
 <h2>Incidents</h2>
-<section class="card">${incidentList}</section>
+<section class="card" id="incidents">${incidentList}</section>
 </main>
 <footer>
 <p>FlightCloud's checker runs on GitHub Actions every 5 minutes, outside flightcloud.com and its hosting, so this page still answers when the site doesn't. It reads the site's pages, its public data routes and its health report; a failure twice in a row is down. Times are UTC; GitHub's schedule can run a few minutes late.</p>

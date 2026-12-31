@@ -66,18 +66,18 @@ test("incidents in words: ongoing with its latest words, ended with its span and
 
 test("last checked in UTC, with the reader's time and the checker's age filled in by the page's one script", () => {
   assert.match(html, /Last checked <time id="checked" data-local datetime="2026-12-30T19:05:00.000Z">19:05 UTC<\/time><span class="local"><\/span><span id="ago"><\/span>/);
-  assert.match(html, /<body data-last-run="2026-12-30T19:05:00.000Z" data-stale-ms="1800000" data-raw="https:\/\/raw\.githubusercontent\.com\/FlightCloud-EFB\/status\/status-data\/data\/status\.json">/);
+  assert.match(html, /<body data-last-run="2026-12-30T19:05:00.000Z" data-stale-ms="900000" data-raw="https:\/\/raw\.githubusercontent\.com\/FlightCloud-EFB\/status\/status-data\/data\/status\.json">/);
   assert.match(text(html), /Checked every 5 minutes from GitHub, independent of the website\./);
   assert.match(html, /<p id="stale" class="stale" hidden><\/p>/);
   // The script's stale rule: past data-stale-ms since the last run, said in words.
   assert.match(PAGE_SCRIPT, /if\(age>staleMs\)\{s\.hidden=false;s\.textContent="The checker hasn\\u2019t run since "/);
 });
 
-test("the stale line, run: past 30 minutes the page says the checker hasn't run", () => {
-  // The script on a stand-in page: the clock 31 minutes after the last run, then 10.
+test("the stale line, run: past 15 minutes the page says the checker hasn't run", () => {
+  // The script on a stand-in page: the clock 16 minutes after the last run, then 10.
   const run = (ageMin) => {
     const els = { stale: { hidden: true, textContent: "" }, ago: { textContent: "" } };
-    const body = { getAttribute: (k) => ({ "data-raw": "", "data-stale-ms": "1800000", "data-last-run": "2026-12-30T19:05:00.000Z" })[k] };
+    const body = { getAttribute: (k) => ({ "data-raw": "", "data-stale-ms": "900000", "data-last-run": "2026-12-30T19:05:00.000Z" })[k] };
     const doc = { body, getElementById: (id) => els[id] ?? null, querySelectorAll: () => [], querySelector: () => null };
     const realNow = Date.now;
     Date.now = () => Date.parse("2026-12-30T19:05:00Z") + ageMin * 60_000;
@@ -88,10 +88,10 @@ test("the stale line, run: past 30 minutes the page says the checker hasn't run"
     }
     return els;
   };
-  const late = run(31);
+  const late = run(16);
   assert.equal(late.stale.hidden, false);
-  assert.equal(late.stale.textContent, "The checker hasn’t run since 19:05 UTC (31 min ago), so this page may be out of date. GitHub may have paused its schedule.");
-  assert.equal(late.ago.textContent, " · 31 min ago");
+  assert.equal(late.stale.textContent, "The checker hasn’t run since 19:05 UTC (16 min ago), so this page may be out of date. GitHub may have paused its schedule.");
+  assert.equal(late.ago.textContent, " · 16 min ago");
   assert.equal(run(10).stale.hidden, true);
 });
 
