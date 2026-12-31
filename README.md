@@ -7,10 +7,10 @@ keep working when the website, its hosting or its database don't.
 
 ## What it checks
 
-Every 5 minutes. GitHub's schedule alone can't promise that — it fires late and skips firings, sometimes for hours — so a
-scheduled run **checks for about an hour**: a round when it starts, then one at each 5-minute mark (on the clock), until
-55 minutes have passed; then it ends and the run waiting starts the next hour (below, How it keeps checking). A push or a
-run by hand does one round.
+Every 5 minutes. GitHub's schedule can't promise that — it fires late and skips firings, sometimes for hours — so a run
+**checks for about an hour** (a round when it starts, then one at each 5-minute mark on the clock, until 55 minutes have
+passed) and then **starts the next run itself**; the schedule is only the backup (below, How it keeps checking). A push or
+a run by hand does one round.
 
 | Check | ok | degraded | down |
 |---|---|---|---|
@@ -96,15 +96,31 @@ Content-Security-Policy, and the only request it makes is for `status.json` belo
 
 ### How it keeps checking
 
-- **One run, about an hour.** A scheduled run loops: a round, the state saved, a wait to the next 5-minute mark, and so on;
-  it starts no round 55 minutes or more after it began, so it ends inside its job's 65-minute limit.
-- **One run waiting.** The workflow's concurrency group runs one run at a time and keeps one more waiting (never
-  cancelling the one running); the schedule stays `*/5`, GitHub's shortest, so any firing during the hour leaves a run
-  waiting, and it starts as the hour ends. One firing an hour is enough for checks every 5 minutes. (A firing costs nothing
-  while it waits; a sparser schedule would only lower the chance one lands.)
-- **A push or a run by hand does one round**, as before; the Slack test box works as before. Started while an hour's run is
-  going, it waits for it — and, being the one waiting, it takes that place: the hour's successor is then the next scheduled
-  firing after it (a gap meanwhile is said, below).
+- **One run, about an hour.** A run started by the schedule, or chained from the last, loops: a round, the state saved, a
+  wait to the next 5-minute mark, and so on; it starts no round 55 minutes or more after it began, so it ends inside its
+  job's 65-minute limit. About an hour rather than longer (a job may last 6 hours): a loop runs the code it started with,
+  so a push takes effect within the hour, and the page's own deploy (at a run's end) stays about hourly; a hand-over costs
+  under two minutes and never a gap.
+- **The chain: each run starts the next.** After a run that looped, a small job of its own (`chain`, holding only
+  `actions: write`; the check job keeps just `contents: write`) starts exactly one successor with `workflow_dispatch` and
+  `chain: true`, using the run's own `GITHUB_TOKEN`. GitHub allows exactly that: "events triggered by the `GITHUB_TOKEN`
+  will not create a new workflow run", except that "`workflow_dispatch` and `repository_dispatch` events always create
+  workflow runs" ([GitHub Docs, GITHUB_TOKEN → When `GITHUB_TOKEN` triggers workflow runs](https://docs.github.com/en/actions/concepts/security/github_token)).
+  It chains even when the run's job failed after its loop began (a failed step after the rounds), but never after a
+  cancelled run, nor after a run that didn't loop.
+- **No runaways.** One dispatch per run, never retried; never sooner than 5 minutes after the loop began, so a run that
+  fails at once can't chain faster than the schedule would run; and the concurrency group runs one run at a time and keeps
+  one waiting (never cancelling the one running), so a successor arriving while another run waits replaces it. To stop the
+  checker, disable the workflow (Actions → Check FlightCloud → ⋯ → Disable workflow); cancelling the running run stops the
+  chain until the schedule starts it again.
+- **Starting the chain** (after a push, or if it ever broke): **Actions → Check FlightCloud → Run workflow**, tick **Loop for
+  an hour, then start the next run**. A run by hand without it does one round, as before; the Slack test box works as
+  before (ticked with the chain, the test goes with the loop's first round).
+- **The schedule is the backup.** It stays `*/5`: when it fires (GitHub skips many firings), it starts a looping run that
+  chains too, so a chain that broke — a failed dispatch, a cancelled run — starts again at its next firing. And the Sentry
+  monitor (below) alerts when check-ins stop, whatever the reason.
+- **A push or a run by hand does one round.** Started while an hour's run is going, it waits; being the one waiting, it is
+  replaced if the run's successor (or a scheduled run) arrives after it — that one checks the newest code anyway.
 - **A gap is said.** When a round starts more than 15 minutes after the last, Slack hears one line — "The checker was quiet
   from 02:09 to 03:12 UTC (1 h 3 min: GitHub didn't start it, or a run didn't finish); nothing was checked in that time." —
   and the page's incidents list it. Once per gap (a line Slack didn't take goes with the next round; with no webhook it's
@@ -160,9 +176,10 @@ check-ins stop. Off until `SENTRY_CRON_URL` is set. The owner's steps:
 
 - **If GitHub Actions stops running the checker altogether, Slack hears nothing from it** — unless the Sentry check-ins
   (above) are set up, which alert from outside GitHub. GitHub can delay scheduled runs, skip them (on 2026-12-31 it fired
-  `*/5` once in about 3 hours), or switch a public repository's schedule off after 60 days without activity. The hour-long
-  runs need only one firing an hour; a gap is said when the checker comes back; the workflow pushes an empty "keep alive"
-  commit to `main` when it's been 45 days; and the page shows plainly when the checker hasn't run for 15 minutes. If the
+  `*/5` once in about 3 hours, then not at all for hours more), or switch a public repository's schedule off after 60 days
+  without activity. So the checker doesn't depend on the schedule: each run starts the next; the schedule only restarts a
+  broken chain; a gap is said when the checker comes back; the workflow pushes an empty "keep alive" commit to `main` when
+  it's been 45 days; and the page shows plainly when the checker hasn't run for 15 minutes. If the
   page says the checker is stale, open the repository's Actions tab (re-enable the workflow if GitHub turned it off).
   When a scheduled run fails outright, GitHub notifies the person who last changed the workflow's schedule (their
   notification settings permitting).
@@ -184,7 +201,8 @@ check-ins stop. Off until `SENTRY_CRON_URL` is set. The owner's steps:
 5. **DNS**: at the DNS host, a **CNAME** record `status` → `flightcloud-efb.github.io` (no other record for `status`).
 6. **The custom domain**: Settings → Pages → Custom domain `status.flightcloud.com` → Save (the workflow also publishes a
    `CNAME` file); once the certificate is issued, tick **Enforce HTTPS**.
-7. **Run it**: Actions → Check FlightCloud → **Run workflow** (tick **Send a Slack test message** to check the webhook).
+7. **Run it**: Actions → Check FlightCloud → **Run workflow**, tick **Loop for an hour, then start the next run** to start
+   the chain (and **Send a Slack test message** to check the webhook).
    The first run makes the `status-data` branch and deploys the page; from then on it runs every 5 minutes. The website's
    `/status` redirects here.
 

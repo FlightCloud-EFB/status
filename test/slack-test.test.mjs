@@ -74,7 +74,7 @@ test("only a run asked for by hand sends it: the input passed through as SLACK_T
   assert.equal(slackTestRequested({ GITHUB_EVENT_NAME: "workflow_dispatch" }), false);
   // The workflow: a boolean input, off by default, passed only on a run by hand.
   const yml = readFileSync(new URL("../.github/workflows/check.yml", import.meta.url), "utf8");
-  assert.match(yml, /workflow_dispatch:\n\s+inputs:\n\s+slack_test:\n\s+description: "Send a Slack test message"\n\s+type: boolean\n\s+default: false\n/);
+  assert.match(yml, /workflow_dispatch:\n\s+inputs:\n(?:.*\n)*?\s+slack_test:\n\s+description: "Send a Slack test message"\n\s+type: boolean\n\s+default: false\n/);
   assert.match(yml, /SLACK_TEST: \$\{\{ github\.event_name == 'workflow_dispatch' && inputs\.slack_test && '1' \|\| '' \}\}/);
 });
 

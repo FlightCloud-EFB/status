@@ -1,7 +1,7 @@
 // The checker's runs. A round: read the last state, check the site, credit the time since the last round, apply it, say a
 // gap if the checker was quiet, tell Slack, save the state, history and the live status.json, check in to Sentry. A finish:
-// render the page and say whether it should be deployed. A scheduled run loops rounds for about an hour (src/loop.mjs);
-// a push or a run by hand does one round.
+// render the page and say whether it should be deployed. A scheduled or chained run loops rounds for about an hour
+// (src/loop.mjs), then the workflow's chain job starts the next; a push or a run by hand does one round.
 //
 //   node src/run.mjs [--data <dir>] [--out <dir>] [--site <url>] [--save <dir>] [--force-deploy]
 //
@@ -9,9 +9,9 @@
 // --out: where the page is written (index.html, status.json, CNAME, .nojekyll); none: no page.
 // --site: the site checked (default https://flightcloud.com, or FC_SITE). SLACK_WEBHOOK_URL: the webhook, if any.
 // --save: the folder holding data/ to commit to the status-data branch after every round (Actions; a git checkout).
-// LOOP=1 (the workflow, on a schedule only): rounds for about an hour. SLACK_TEST=1 (a run by hand only): one test
-// message besides the check. SENTRY_CRON_URL (a repository variable): a Sentry Cron Monitor check-in each round.
-// Writes deploy=true|false to $GITHUB_OUTPUT when it's set.
+// LOOP=1 (the workflow, on a schedule or a dispatch with `chain: true`): rounds for about an hour. SLACK_TEST=1 (a run by
+// hand only): one test message besides the check. SENTRY_CRON_URL (a repository variable): a Sentry Cron Monitor
+// check-in each round. Writes deploy=true|false, and looped / loop_started as a loop starts, to $GITHUB_OUTPUT when set.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -50,9 +50,17 @@ export function slackTestRequested(env) {
   return env.SLACK_TEST === "1" && env.GITHUB_EVENT_NAME !== "schedule";
 }
 
-/** Whether this run loops for about an hour: asked for (LOOP=1), and only on a schedule (or locally). */
+/**
+ * Whether this run loops for about an hour: asked for (LOOP=1, which the workflow sets on a schedule and on a dispatch with
+ * `chain: true` — the last run's successor, or the owner starting the chain), never on a push; locally when asked.
+ */
 export function loopRequested(env) {
-  return env.LOOP === "1" && (env.GITHUB_EVENT_NAME === undefined || env.GITHUB_EVENT_NAME === "schedule");
+  return env.LOOP === "1" && (env.GITHUB_EVENT_NAME === undefined || env.GITHUB_EVENT_NAME === "schedule" || env.GITHUB_EVENT_NAME === "workflow_dispatch");
+}
+
+/** As the loop starts: `looped=true` and when (epoch s) to $GITHUB_OUTPUT, so the chain job starts one successor, paced. */
+export function markLoopStarted(env, nowMs) {
+  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `looped=true\nloop_started=${Math.floor(nowMs / 1000)}\n`);
 }
 
 /** The months the page reads, and the month of any incident still open. */
@@ -195,7 +203,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   if (!opts.checkin) console.log("Sentry check-in: off (SENTRY_CRON_URL isn't set).");
   const save = () => (a.save ? saveState(a.save) : true);
   if (loopRequested(process.env)) {
-    const n = await loop({ work: async () => (await round(opts), save()) });
+    // Said first: the chain job starts one successor once this loop has begun, even if the job fails later.
+    markLoopStarted(process.env, Date.now());
+    const test = slackTestRequested(process.env);
+    const n = await loop({ work: async (k) => (await round({ ...opts, slackTest: test && k === 0 }), save()) });
     console.log(`Looped ${n} rounds.`);
   } else {
     await round({ ...opts, slackTest: slackTestRequested(process.env) });

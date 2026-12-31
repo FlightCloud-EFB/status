@@ -74,10 +74,10 @@ test("a round that fails is logged and the loop goes on", async () => {
   assert.deepEqual(c.logs, ["A round failed (Error); the next one goes on at its time.", "A round failed (Error); the next one goes on at its time."]);
 });
 
-test("only a scheduled run loops: a push or a run by hand checks once, as before", () => {
+test("a scheduled or chained run loops (the workflow's LOOP); a push never, even asked", () => {
   assert.equal(loopRequested({ LOOP: "1", GITHUB_EVENT_NAME: "schedule" }), true);
   assert.equal(loopRequested({ LOOP: "1", GITHUB_EVENT_NAME: "push" }), false);
-  assert.equal(loopRequested({ LOOP: "1", GITHUB_EVENT_NAME: "workflow_dispatch" }), false);
+  assert.equal(loopRequested({ LOOP: "1", GITHUB_EVENT_NAME: "workflow_dispatch" }), true); // chain: true (test/chain.test.mjs)
   assert.equal(loopRequested({ LOOP: "1" }), true); // a local run
   assert.equal(loopRequested({ GITHUB_EVENT_NAME: "schedule" }), false);
 });
@@ -86,9 +86,9 @@ test("the workflow: every 5 minutes, one run at a time with one waiting, the job
   const yml = readFileSync(new URL("../.github/workflows/check.yml", import.meta.url), "utf8");
   assert.match(yml, /schedule:\n\s+- cron: "\*\/5 \* \* \* \*"/);
   assert.match(yml, /concurrency:\n\s+group: status-check\n\s+cancel-in-progress: false/);
-  assert.match(yml, /LOOP: \$\{\{ github\.event_name == 'schedule' && '1' \|\| '' \}\}/);
+  assert.match(yml, /LOOP: \$\{\{ \(github\.event_name == 'schedule' \|\| \(github\.event_name == 'workflow_dispatch' && inputs\.chain\)\) && '1' \|\| '' \}\}/);
   assert.match(yml, /SENTRY_CRON_URL: \$\{\{ vars\.SENTRY_CRON_URL \}\}/);
-  const check = yml.slice(yml.indexOf("\n  check:\n"), yml.indexOf("\n  deploy:\n"));
+  const check = yml.slice(yml.indexOf("\n  check:\n"), yml.indexOf("\n  chain:\n"));
   const deploy = yml.slice(yml.indexOf("\n  deploy:\n"));
   assert.match(check, /timeout-minutes: 65\n/);
   assert.match(check, /permissions:\n\s+contents: write/);

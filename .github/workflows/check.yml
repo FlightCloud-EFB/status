@@ -1,7 +1,8 @@
 # Every 5 minutes: check flightcloud.com, tell Slack what changed, keep the state on the status-data branch, and deploy
-# the status page to GitHub Pages when what it shows changed (or hourly). A scheduled run checks for about an hour, one
-# round at each 5-minute mark, so one firing of GitHub's schedule an hour keeps the checks going (it skips many); a push
-# or a run by hand does one round. README.md says why each part is as it is.
+# the status page to GitHub Pages when what it shows changed (or hourly). A run started by the schedule or chained from
+# the last checks for about an hour, one round at each 5-minute mark, and then starts the next itself (the chain job), so
+# the checks never wait on GitHub's schedule, which skips firings for hours; the schedule is only the backup. A push or a
+# run by hand does one round. README.md says why each part is as it is.
 name: Check FlightCloud
 
 on:
@@ -9,6 +10,10 @@ on:
     - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
+      chain:
+        description: "Loop for an hour, then start the next run (how the checker chains itself; tick to start the chain)"
+        type: boolean
+        default: false
       slack_test:
         description: "Send a Slack test message"
         type: boolean
@@ -34,6 +39,8 @@ jobs:
       contents: write # the state on status-data; the 45-day keepalive on main
     outputs:
       deploy: ${{ steps.check.outputs.deploy }}
+      looped: ${{ steps.check.outputs.looped }}
+      loop_started: ${{ steps.check.outputs.loop_started }}
     steps:
       - uses: actions/checkout@v4
 
@@ -57,8 +64,8 @@ jobs:
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           FORCE_DEPLOY: ${{ github.event_name != 'schedule' && '1' || '' }}
-          # Only a scheduled run loops; a push or a run by hand does one round.
-          LOOP: ${{ github.event_name == 'schedule' && '1' || '' }}
+          # A scheduled run, or one chained from the last (`chain: true`), loops; a push or a run by hand does one round.
+          LOOP: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.chain)) && '1' || '' }}
           # The box on Run workflow: one test message besides the check (never on a schedule).
           SLACK_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.slack_test && '1' || '' }}
           # Optional: a Sentry Cron Monitor's check-in address (a repository variable), a check-in each round.
@@ -88,6 +95,31 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  # The chain: a run that looped starts the next, with one workflow_dispatch (`chain: true`) from the job's own token —
+  # GitHub's documented exception: an event by the GITHUB_TOKEN starts no workflow run, but workflow_dispatch always does.
+  # After a loop even if its job then failed (a failed step after the rounds); never after a cancelled run (cancelling
+  # stops the chain) or a run that didn't loop. Exactly one successor; never sooner than 5 minutes after the loop began, so
+  # even a run that fails at once can't chain faster than the schedule would run. Only `actions: write`.
+  chain:
+    needs: check
+    if: ${{ !cancelled() && needs.check.outputs.looped == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Start the next hour (one run, chained)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOOP_STARTED: ${{ needs.check.outputs.loop_started }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          # Unreadable: wait the full 5 minutes (never chain faster).
+          case "$LOOP_STARTED" in ''|*[!0-9]*) LOOP_STARTED=$(date +%s) ;; esac
+          wait=$(( LOOP_STARTED + 300 - $(date +%s) ))
+          if [ "$wait" -gt 0 ]; then sleep "$wait"; fi
+          gh workflow run check.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" -f chain=true
 
   deploy:
     needs: check
