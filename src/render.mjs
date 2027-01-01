@@ -60,15 +60,18 @@ footer p{margin:0 0 8px}
 `;
 
 // Fixed text: the data it needs is in the body's data- attributes, so its hash (in the CSP) never changes with the state.
+// The age and the stale notice wait for the live status.json to answer or fail (`tried`): the page is deployed less often than
+// the checker runs, so its own time would say "hasn't run" for the moment before the live one arrives (the owner's red flash,
+// 2026-12-31). With no live file or no fetch, the deploy's own time at once.
 const SCRIPT = `(function(){
-var b=document.body,raw=b.getAttribute("data-raw"),staleMs=+b.getAttribute("data-stale-ms"),last=Date.parse(b.getAttribute("data-last-run"));
+var b=document.body,raw=b.getAttribute("data-raw"),staleMs=+b.getAttribute("data-stale-ms"),last=Date.parse(b.getAttribute("data-last-run")),tried=!raw||!window.fetch;
 var cls={o:"ok",d:"degraded",D:"down",n:"none"};function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 var words={ok:"Working",degraded:"Degraded",down:"Down"},head={ok:"Everything is working",degraded:"Something isn't working fully",down:"Something is down"};
 function dur(ms){var m=Math.floor(Math.max(0,ms)/60000);if(m<1)return"under a minute";if(m<60)return m+" min";var h=Math.floor(m/60);if(h<24)return m%60?h+" h "+m%60+" min":h+" h";var d=Math.floor(h/24);return h%24?d+" d "+h%24+" h":d+" d"}
 function utc(t){var d=new Date(t);return("0"+d.getUTCHours()).slice(-2)+":"+("0"+d.getUTCMinutes()).slice(-2)+" UTC"}
 function local(t){try{return new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZoneName:"short"})}catch(e){return""}}
 function times(){var ts=document.querySelectorAll("time[data-local]");for(var i=0;i<ts.length;i++){var t=Date.parse(ts[i].getAttribute("datetime")),l=local(t);var s=ts[i].nextElementSibling;if(s&&s.className==="local"&&l)s.textContent=" ("+l+" your time)"}}
-function tick(){var age=Date.now()-last,a=document.getElementById("ago"),s=document.getElementById("stale");if(a)a.textContent=" · "+dur(age)+" ago";
+function tick(){if(!tried)return;var age=Date.now()-last,a=document.getElementById("ago"),s=document.getElementById("stale");if(a)a.textContent=" · "+dur(age)+" ago";
 if(s){if(age>staleMs){s.hidden=false;s.textContent="The checker hasn\\u2019t run since "+utc(last)+" ("+dur(age)+" ago), so this page may be out of date. GitHub may have paused its schedule."}else s.hidden=true}}
 function apply(j){if(!j||!j.lastRun||Date.parse(j.lastRun)<=last)return;last=Date.parse(j.lastRun);
 var t=document.getElementById("checked");if(t){t.setAttribute("datetime",j.lastRun);t.textContent=utc(last)}
@@ -81,7 +84,7 @@ var u=row.querySelector(".up");if(u&&j.uptime&&j.uptime[id])u.textContent=j.upti
 var box=document.getElementById("incidents");if(box&&j.incidents){var h="";for(var n=0;n<j.incidents.length;n++){var i=j.incidents[n];h+='<li><p class="when">'+esc(i.when)+(i.ongoing?'<span class="tag '+(i.worst==="down"?"down":"degraded")+'">Ongoing</span>':"")+"</p><p>"+esc(i.text)+"</p></li>"}
 box.innerHTML=h?'<ol class="incidents">'+h+"</ol>":'<p class="empty">No incidents in the last ${TIMING.days} days.</p>'}
 times()}
-function refresh(){if(!raw||!window.fetch)return;fetch(raw,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){apply(j);tick()}).catch(function(){})}
+function refresh(){if(!raw||!window.fetch)return;fetch(raw,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){apply(j)}).catch(function(){}).then(function(){tried=true;tick()})}
 times();tick();refresh();setInterval(tick,30000);setInterval(refresh,120000);
 })();`;
 

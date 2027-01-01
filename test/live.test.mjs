@@ -112,3 +112,37 @@ test("stale past 15 minutes: the page says the checker hasn't run, by the time i
   await ontime.settle();
   assert.equal(ontime.els.stale.hidden, true);
 });
+
+test("the page built long ago never flashes the stale notice while its live status.json is on the way (the owner's red flash, 2026-12-31)", async () => {
+  // Pages deployed at 02:00, the page opened at 02:40 (past 15 minutes), the live status.json says the checker ran at 02:38:
+  // the notice stays hidden before the fetch answers and after it.
+  const page = standIn(at("2026-12-31T02:40:00Z"), { lastRun: "2026-12-31T02:38:00.000Z", overall: "ok", components: {} });
+  assert.equal(page.els.stale.hidden, true, "before the live status.json answers");
+  assert.equal(page.els.ago.textContent, "", "no age said from the deploy's time");
+  await page.settle();
+  assert.equal(page.els.stale.hidden, true, "after it answers");
+});
+
+test("the live status.json can't be read: the stale notice by the deploy's own time, once the fetch has failed", async () => {
+  const el = (o = {}) => ({ textContent: "", className: "", hidden: false, innerHTML: "", ...o });
+  const els = { stale: el({ hidden: true }), ago: el(), checked: el({ setAttribute() {} }), summary: el(), headline: el(), incidents: el() };
+  const body = { getAttribute: (k) => ({ "data-raw": "https://raw.githubusercontent.com/FlightCloud-EFB/status/status-data/data/status.json", "data-stale-ms": String(TIMING.staleMs), "data-last-run": "2026-12-31T02:00:00.000Z" })[k] };
+  const doc = { body, getElementById: (id) => els[id] ?? null, querySelectorAll: () => [], querySelector: () => null };
+  const realNow = Date.now;
+  Date.now = () => at("2026-12-31T02:40:00Z");
+  try {
+    const failing = () => Promise.reject(new Error("offline"));
+    new Function("document", "window", "setInterval", "fetch", PAGE_SCRIPT)(doc, { fetch: failing }, () => 0, failing);
+    assert.equal(els.stale.hidden, true, "not before the fetch has failed");
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(els.stale.hidden, false);
+    assert.match(els.stale.textContent, /hasn’t run since 02:00 UTC \(40 min ago\)/);
+    // A browser with no fetch: the deploy's time at once.
+    const els2 = { ...els, stale: el({ hidden: true }), ago: el() };
+    const doc2 = { ...doc, getElementById: (id) => els2[id] ?? null };
+    new Function("document", "window", "setInterval", "fetch", PAGE_SCRIPT)(doc2, {}, () => 0, undefined);
+    assert.equal(els2.stale.hidden, false);
+  } finally {
+    Date.now = realNow;
+  }
+});
