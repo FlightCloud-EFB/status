@@ -1,0 +1,308 @@
+{
+ "v": 1,
+ "lastRun": "2027-01-02T14:20:00.089Z",
+ "overall": "ok",
+ "components": {
+  "site:home": {
+   "name": "Home page",
+   "group": "site",
+   "status": "ok",
+   "detail": "Answered in 179 ms.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "site:map": {
+   "name": "Map",
+   "group": "site",
+   "status": "ok",
+   "detail": "Answered in 174 ms.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "route:advisories": {
+   "name": "Advisories",
+   "group": "routes",
+   "status": "ok",
+   "detail": "Answered in 214 ms.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "route:tfr": {
+   "name": "TFRs",
+   "group": "routes",
+   "status": "ok",
+   "detail": "Answered in 215 ms.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "route:frames": {
+   "name": "Radar frames",
+   "group": "routes",
+   "status": "ok",
+   "detail": "Answered in 506 ms.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "route:notams": {
+   "name": "NOTAMs at KPAO",
+   "group": "routes",
+   "status": "ok",
+   "detail": "Answered in 459 ms.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "site:health": {
+   "name": "Health report",
+   "group": "site",
+   "status": "ok",
+   "detail": "Answered in 4.4 s.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:sigmets": {
+   "name": "SIGMETs",
+   "group": "data",
+   "status": "ok",
+   "detail": "2 in effect · read 4 min ago. Checking again.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:gairmets": {
+   "name": "G-AIRMETs",
+   "group": "data",
+   "status": "ok",
+   "detail": "5 snapshots, 0900Z to 2100Z · read 4 min ago. Checking again.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:isigmets": {
+   "name": "International SIGMETs",
+   "group": "data",
+   "status": "ok",
+   "detail": "13 in effect · read 4 min ago. Checking again.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:metars": {
+   "name": "METARs",
+   "group": "data",
+   "status": "ok",
+   "detail": "2,577 stations · newest 1 min old · KORD 29 min old.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:tafs": {
+   "name": "TAFs",
+   "group": "data",
+   "status": "ok",
+   "detail": "KORD's TAF issued 3 h ago.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:radar": {
+   "name": "Radar",
+   "group": "data",
+   "status": "ok",
+   "detail": "10 frames · newest 1 min old.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:satellite": {
+   "name": "Satellite",
+   "group": "data",
+   "status": "ok",
+   "detail": "Newest GOES infrared frame 7 min old.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:tfrs": {
+   "name": "TFRs",
+   "group": "data",
+   "status": "ok",
+   "detail": "48 TFRs · read 0 min ago.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:notams": {
+   "name": "NOTAMs",
+   "group": "data",
+   "status": "ok",
+   "detail": "The copy is 1 min old · last synced 1418Z.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:sua": {
+   "name": "Special use airspace",
+   "group": "data",
+   "status": "ok",
+   "detail": "Edition 2026-12-24 until 2027-02-18 (published data).",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:winds": {
+   "name": "Winds aloft",
+   "group": "data",
+   "status": "ok",
+   "detail": "GFS 0600Z run, 8 h 20 min old.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:turbulence": {
+   "name": "Turbulence",
+   "group": "data",
+   "status": "ok",
+   "detail": "GTG 1200Z run, 2 h 20 min old.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:icing": {
+   "name": "Icing",
+   "group": "data",
+   "status": "ok",
+   "detail": "FIP / IFI 1200Z run, 2 h 20 min old.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:cycle": {
+   "name": "FAA cycle data",
+   "group": "data",
+   "status": "ok",
+   "detail": "NASR cycle 2026-12-24 until 2027-01-21 · airspace, SUA, the charts' overview and the VFR chart tiles 2026-12-24 until 2027-02-18.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:database": {
+   "name": "Database",
+   "group": "data",
+   "status": "ok",
+   "detail": "Answered in 119 ms.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  },
+  "data:signin": {
+   "name": "Sign-in",
+   "group": "data",
+   "status": "ok",
+   "detail": "email and passkeys on · Apple off · Google on.",
+   "since": null,
+   "lastChecked": "2027-01-02T14:20:00.089Z",
+   "stale": false
+  }
+ },
+ "bars": {
+  "site:home": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoooo",
+  "site:map": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoooo",
+  "route:advisories": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoddd",
+  "route:tfr": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnodoo",
+  "route:frames": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoodo",
+  "route:notams": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoooo",
+  "site:health": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoddo",
+  "data:sigmets": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoddd",
+  "data:gairmets": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoddd",
+  "data:isigmets": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoddd",
+  "data:metars": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnodod",
+  "data:tafs": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoddd",
+  "data:radar": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoooo",
+  "data:satellite": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoooo",
+  "data:tfrs": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoood",
+  "data:notams": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoooo",
+  "data:sua": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoooo",
+  "data:winds": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoddd",
+  "data:turbulence": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoooo",
+  "data:icing": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoooo",
+  "data:cycle": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoooo",
+  "data:database": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoooo",
+  "data:signin": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnoooo"
+ },
+ "uptime": {
+  "site:home": "100.00% up",
+  "site:map": "100.00% up",
+  "route:advisories": "100.00% up",
+  "route:tfr": "100.00% up",
+  "route:frames": "100.00% up",
+  "route:notams": "100.00% up",
+  "site:health": "100.00% up",
+  "data:sigmets": "100.00% up",
+  "data:gairmets": "100.00% up",
+  "data:isigmets": "100.00% up",
+  "data:metars": "100.00% up",
+  "data:tafs": "100.00% up",
+  "data:radar": "100.00% up",
+  "data:satellite": "100.00% up",
+  "data:tfrs": "100.00% up",
+  "data:notams": "100.00% up",
+  "data:sua": "100.00% up",
+  "data:winds": "100.00% up",
+  "data:turbulence": "100.00% up",
+  "data:icing": "100.00% up",
+  "data:cycle": "100.00% up",
+  "data:database": "100.00% up",
+  "data:signin": "100.00% up"
+ },
+ "incidents": [
+  {
+   "when": "Jan 1, 22:55–23:05 UTC",
+   "text": "G-AIRMETs was degraded for 10 min: Not current: the newest copy is from 2253Z (6 min old). Checking again.",
+   "ongoing": false,
+   "worst": "degraded"
+  },
+  {
+   "when": "Jan 1, 22:00–22:15 UTC",
+   "text": "G-AIRMETs was degraded for 14 min: Not current: the newest copy is from 2155Z (9 min old). Checking again.",
+   "ongoing": false,
+   "worst": "degraded"
+  },
+  {
+   "when": "Jan 1, 20:45–20:50 UTC",
+   "text": "G-AIRMETs was degraded for 5 min: Missing the 0600Z hour (AWC didn't answer it) · read 0 min ago.",
+   "ongoing": false,
+   "worst": "degraded"
+  },
+  {
+   "when": "Jan 1, 16:20–16:30 UTC",
+   "text": "G-AIRMETs was degraded for 9 min: Not current: the newest copy is from 1556Z (28 min old). Checking again.",
+   "ongoing": false,
+   "worst": "degraded"
+  },
+  {
+   "when": "Dec 31, 04:56–05:24 UTC",
+   "text": "The checker was quiet for 27 min: nothing was checked.",
+   "ongoing": false,
+   "worst": "gap"
+  },
+  {
+   "when": "Dec 31, 04:19–04:56 UTC",
+   "text": "The checker was quiet for 36 min: nothing was checked.",
+   "ongoing": false,
+   "worst": "gap"
+  },
+  {
+   "when": "Dec 31, 02:09–04:19 UTC",
+   "text": "The checker was quiet for 2 h 9 min: nothing was checked.",
+   "ongoing": false,
+   "worst": "gap"
+  }
+ ]
+}

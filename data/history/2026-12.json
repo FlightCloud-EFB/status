@@ -1,0 +1,318 @@
+{
+ "v": 1,
+ "month": "2026-12",
+ "days": {
+  "2026-12-30": {
+   "site:home": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "site:map": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "route:advisories": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "route:tfr": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "route:frames": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "route:notams": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "site:health": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:sigmets": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:gairmets": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:isigmets": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:metars": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:tafs": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:radar": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:satellite": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:tfrs": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:notams": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:sua": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:winds": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:turbulence": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:icing": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:cycle": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:database": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:signin": {
+    "ok": 361,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   }
+  },
+  "2026-12-31": {
+   "site:home": {
+    "ok": 71373,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "site:map": {
+    "ok": 71373,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "route:advisories": {
+    "ok": 70850,
+    "degraded": 523,
+    "down": 0,
+    "none": 0
+   },
+   "route:tfr": {
+    "ok": 71102,
+    "degraded": 271,
+    "down": 0,
+    "none": 0
+   },
+   "route:frames": {
+    "ok": 71373,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "route:notams": {
+    "ok": 71373,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "site:health": {
+    "ok": 70473,
+    "degraded": 900,
+    "down": 0,
+    "none": 0
+   },
+   "data:sigmets": {
+    "ok": 69833,
+    "degraded": 1540,
+    "down": 0,
+    "none": 0
+   },
+   "data:gairmets": {
+    "ok": 69233,
+    "degraded": 2140,
+    "down": 0,
+    "none": 0
+   },
+   "data:isigmets": {
+    "ok": 69833,
+    "degraded": 1540,
+    "down": 0,
+    "none": 0
+   },
+   "data:metars": {
+    "ok": 71073,
+    "degraded": 300,
+    "down": 0,
+    "none": 0
+   },
+   "data:tafs": {
+    "ok": 70773,
+    "degraded": 600,
+    "down": 0,
+    "none": 0
+   },
+   "data:radar": {
+    "ok": 71373,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:satellite": {
+    "ok": 71373,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:tfrs": {
+    "ok": 71373,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:notams": {
+    "ok": 71373,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:sua": {
+    "ok": 71373,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:winds": {
+    "ok": 70173,
+    "degraded": 1200,
+    "down": 0,
+    "none": 0
+   },
+   "data:turbulence": {
+    "ok": 71373,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:icing": {
+    "ok": 71373,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:cycle": {
+    "ok": 71373,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:database": {
+    "ok": 71373,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:signin": {
+    "ok": 71373,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   }
+  }
+ },
+ "incidents": [
+  {
+   "id": "2026-12-31T02:09:44.171Z~checker",
+   "component": "checker",
+   "name": "The checker",
+   "start": "2026-12-31T02:09:44.171Z",
+   "end": "2026-12-31T04:19:20.480Z",
+   "worst": "gap",
+   "detail": "nothing was checked",
+   "lastDetail": "nothing was checked"
+  },
+  {
+   "id": "2026-12-31T04:19:20.480Z~checker",
+   "component": "checker",
+   "name": "The checker",
+   "start": "2026-12-31T04:19:20.480Z",
+   "end": "2026-12-31T04:56:16.321Z",
+   "worst": "gap",
+   "detail": "nothing was checked",
+   "lastDetail": "nothing was checked"
+  },
+  {
+   "id": "2026-12-31T04:56:16.321Z~checker",
+   "component": "checker",
+   "name": "The checker",
+   "start": "2026-12-31T04:56:16.321Z",
+   "end": "2026-12-31T05:24:01.478Z",
+   "worst": "gap",
+   "detail": "nothing was checked",
+   "lastDetail": "nothing was checked"
+  }
+ ]
+}

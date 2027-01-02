@@ -1,0 +1,328 @@
+{
+ "v": 1,
+ "month": "2027-01",
+ "days": {
+  "2027-01-01": {
+   "site:home": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "site:map": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "route:advisories": {
+    "ok": 84984,
+    "degraded": 1416,
+    "down": 0,
+    "none": 0
+   },
+   "route:tfr": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "route:frames": {
+    "ok": 86100,
+    "degraded": 300,
+    "down": 0,
+    "none": 0
+   },
+   "route:notams": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "site:health": {
+    "ok": 85500,
+    "degraded": 900,
+    "down": 0,
+    "none": 0
+   },
+   "data:sigmets": {
+    "ok": 84264,
+    "degraded": 2136,
+    "down": 0,
+    "none": 0
+   },
+   "data:gairmets": {
+    "ok": 82164,
+    "degraded": 4236,
+    "down": 0,
+    "none": 0
+   },
+   "data:isigmets": {
+    "ok": 84264,
+    "degraded": 2136,
+    "down": 0,
+    "none": 0
+   },
+   "data:metars": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:tafs": {
+    "ok": 84881,
+    "degraded": 1519,
+    "down": 0,
+    "none": 0
+   },
+   "data:radar": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:satellite": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:tfrs": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:notams": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:sua": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:winds": {
+    "ok": 86100,
+    "degraded": 300,
+    "down": 0,
+    "none": 0
+   },
+   "data:turbulence": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:icing": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:cycle": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:database": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:signin": {
+    "ok": 86400,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   }
+  },
+  "2027-01-02": {
+   "site:home": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "site:map": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "route:advisories": {
+    "ok": 51300,
+    "degraded": 300,
+    "down": 0,
+    "none": 0
+   },
+   "route:tfr": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "route:frames": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "route:notams": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "site:health": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:sigmets": {
+    "ok": 49118,
+    "degraded": 2482,
+    "down": 0,
+    "none": 0
+   },
+   "data:gairmets": {
+    "ok": 49118,
+    "degraded": 2482,
+    "down": 0,
+    "none": 0
+   },
+   "data:isigmets": {
+    "ok": 49118,
+    "degraded": 2482,
+    "down": 0,
+    "none": 0
+   },
+   "data:metars": {
+    "ok": 50208,
+    "degraded": 1392,
+    "down": 0,
+    "none": 0
+   },
+   "data:tafs": {
+    "ok": 51000,
+    "degraded": 600,
+    "down": 0,
+    "none": 0
+   },
+   "data:radar": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:satellite": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:tfrs": {
+    "ok": 51543,
+    "degraded": 57,
+    "down": 0,
+    "none": 0
+   },
+   "data:notams": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:sua": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:winds": {
+    "ok": 51332,
+    "degraded": 268,
+    "down": 0,
+    "none": 0
+   },
+   "data:turbulence": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:icing": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:cycle": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:database": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   },
+   "data:signin": {
+    "ok": 51600,
+    "degraded": 0,
+    "down": 0,
+    "none": 0
+   }
+  }
+ },
+ "incidents": [
+  {
+   "id": "2027-01-01T16:20:00.101Z~data:gairmets",
+   "component": "data:gairmets",
+   "name": "G-AIRMETs",
+   "start": "2027-01-01T16:20:00.101Z",
+   "end": "2027-01-01T16:30:00.093Z",
+   "worst": "degraded",
+   "detail": "Not current: the newest copy is from 1556Z (28 min old). Checking again.",
+   "lastDetail": "Not current: the newest copy is from 1556Z (28 min old). Checking again."
+  },
+  {
+   "id": "2027-01-01T20:45:00.070Z~data:gairmets",
+   "component": "data:gairmets",
+   "name": "G-AIRMETs",
+   "start": "2027-01-01T20:45:00.070Z",
+   "end": "2027-01-01T20:50:00.088Z",
+   "worst": "degraded",
+   "detail": "Missing the 0600Z hour (AWC didn't answer it) · read 0 min ago.",
+   "lastDetail": "Missing the 0600Z hour (AWC didn't answer it) · read 0 min ago."
+  },
+  {
+   "id": "2027-01-01T22:00:00.101Z~data:gairmets",
+   "component": "data:gairmets",
+   "name": "G-AIRMETs",
+   "start": "2027-01-01T22:00:00.101Z",
+   "end": "2027-01-01T22:15:00.084Z",
+   "worst": "degraded",
+   "detail": "Not current: the newest copy is from 2155Z (9 min old). Checking again.",
+   "lastDetail": "No answer in 9 s."
+  },
+  {
+   "id": "2027-01-01T22:55:00.100Z~data:gairmets",
+   "component": "data:gairmets",
+   "name": "G-AIRMETs",
+   "start": "2027-01-01T22:55:00.100Z",
+   "end": "2027-01-01T23:05:00.100Z",
+   "worst": "degraded",
+   "detail": "Not current: the newest copy is from 2253Z (6 min old). Checking again.",
+   "lastDetail": "Not current: the newest copy is from 2253Z (6 min old). Checking again."
+  }
+ ]
+}
